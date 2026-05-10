@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나는 후보다! 선거 활동 시뮬레이션</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#0D2461;--red:#C62828;--gold:#F9A825;--cream:#FFFDF5;--bg:#EEF2F7;--text:#1A1A2E;--muted:#666;--border:#DDE1E7}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* INTRO */
+#s-intro{background:linear-gradient(160deg,#0D1B3E 0%,#1A2D5A 60%,#0D2461 100%);align-items:center;justify-content:center;text-align:center;padding:40px 20px;position:relative;overflow:hidden}
+.stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twink 3s ease-in-out infinite alternate}
+@keyframes twink{0%{opacity:.15}100%{opacity:.9}}
+.badge-edu{background:var(--gold);color:#333;font-size:13px;font-weight:700;padding:6px 18px;border-radius:30px;margin-bottom:24px;letter-spacing:1px;position:relative;z-index:1}
+.intro-title{font-family:'Black Han Sans',sans-serif;font-size:clamp(56px,10vw,110px);color:#fff;line-height:1;text-shadow:5px 5px 0 var(--red),10px 10px 0 rgba(0,0,0,.3);margin-bottom:8px;position:relative;z-index:1}
+.intro-title span{color:var(--gold)}
+.intro-sub{color:rgba(255,255,255,.75);font-size:18px;margin-bottom:30px;position:relative;z-index:1}
+.voter-tags{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:6px;position:relative;z-index:1}
+.vtag{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:6px}
+.vtag.ov{border-color:rgba(249,168,37,.5);background:rgba(249,168,37,.1)}
+.vtag.bgt{border-color:rgba(100,220,130,.5);background:rgba(100,220,130,.1)}
+.vtag-note{color:rgba(255,255,255,.45);font-size:12px;margin-bottom:34px;position:relative;z-index:1}
+.btn-start{font-family:'Black Han Sans',sans-serif;font-size:22px;letter-spacing:2px;background:linear-gradient(135deg,var(--red),#8B0000);color:#fff;border:none;padding:16px 60px;border-radius:50px;cursor:pointer;box-shadow:0 6px 30px rgba(198,40,40,.6);transition:all .25s;position:relative;z-index:1}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 10px 40px rgba(198,40,40,.8)}
+.intro-desc{color:rgba(255,255,255,.4);font-size:13px;margin-top:16px;position:relative;z-index:1}
+
+/* SETUP */
+#s-setup{background:var(--cream);align-items:center;justify-content:center;padding:40px 20px}
+.setup-wrap{background:#fff;border-radius:20px;padding:40px;max-width:520px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.12);border-top:6px solid var(--navy)}
+.setup-title{font-family:'Black Han Sans',sans-serif;font-size:26px;color:var(--navy);margin-bottom:6px;text-align:center}
+.setup-sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px}
+.form-label{font-size:13px;font-weight:700;color:#444;margin-bottom:6px;display:block}
+.form-input{width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;font-size:17px;font-family:'Noto Sans KR',sans-serif;margin-bottom:22px;transition:border-color .2s}
+.form-input:focus{outline:none;border-color:var(--navy)}
+.avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:22px}
+.av{border:2.5px solid var(--border);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;transition:all .2s;background:#fff}
+.av:hover{transform:scale(1.05)}
+.av.on{border-color:var(--navy);background:#EEF2FF}
+.av-icon{font-size:28px;display:block;margin-bottom:4px}
+.av-name{font-size:10px;color:var(--muted);font-weight:500}
+.slogan-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:28px}
+.slogan-btn{border:2px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:12px;text-align:center;color:#333;transition:all .2s;background:#fff;font-family:'Noto Sans KR',sans-serif}
+.slogan-btn.on{border-color:var(--red);background:#FFF5F5;color:var(--red);font-weight:700}
+.btn-go{width:100%;background:var(--navy);color:#fff;border:none;font-family:'Black Han Sans',sans-serif;font-size:20px;letter-spacing:1px;padding:14px;border-radius:12px;cursor:pointer;transition:all .2s}
+.btn-go:hover{background:#0A1D4E;transform:translateY(-2px)}
+
+/* GAME */
+#s-game{background:var(--bg)}
+.game-header{background:linear-gradient(135deg,var(--navy),#0A1D4E);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 12px rgba(0,0,0,.3);flex-shrink:0}
+.cand-info{display:flex;align-items:center;gap:10px}
+.cand-icon{font-size:24px}
+.cand-name{font-family:'Black Han Sans',sans-serif;font-size:19px}
+.cand-slogan{font-size:11px;opacity:.7;margin-top:2px}
+.hdr-right{display:flex;align-items:center;gap:24px}
+.hdr-budget{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 14px;text-align:center;min-width:120px}
+.hdr-budget-label{font-size:10px;opacity:.65;margin-bottom:2px}
+.hdr-budget-val{font-family:'Black Han Sans',sans-serif;font-size:18px;transition:color .3s}
+.hdr-budget-val.ok{color:#69F0AE}
+.hdr-budget-val.warn{color:var(--gold)}
+.hdr-budget-val.danger{color:#FF5252}
+.hdr-budget-val.deficit{color:#EA80FC}
+.prog-area{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.prog-label{font-size:12px;opacity:.7}
+.prog-dots{display:flex;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .3s}
+.dot.done{background:var(--gold)}
+.dot.cur{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+.game-body{display:flex;flex:1;min-height:calc(100vh - 62px)}
+
+/* VOTER PANEL */
+.voter-panel{width:270px;min-width:270px;background:#fff;padding:16px 14px;border-right:1.5px solid var(--border);overflow-y:auto;flex-shrink:0}
+.vp-title{font-family:'Black Han Sans',sans-serif;font-size:15px;color:var(--navy);margin-bottom:12px;padding-bottom:8px;border-bottom:2.5px solid var(--gold)}
+.vp-sec{font-size:11px;font-weight:700;letter-spacing:.5px;color:#555;margin:12px 0 8px;text-transform:uppercase}
+.voter-item{margin-bottom:11px}
+.vi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.vi-name{font-size:12px;font-weight:700;color:#222;display:flex;align-items:center;gap:5px}
+.vi-icon{font-size:15px}
+.vi-count{font-size:10px;color:#bbb}
+.bar-bg{height:9px;background:#eee;border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;transition:width .6s ease,background .4s}
+.vi-pct{font-size:10px;color:var(--muted);text-align:right;margin-top:2px}
+.chips{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:9px;padding:2px 5px;border-radius:20px;font-weight:700}
+.cp{background:#F0F0F0;color:#666}
+.ce{background:#E8F5E9;color:#2E7D32}
+.cm2{background:#FBE9E7;color:#E65100}
+.int-dist{font-size:9px;color:#bbb;margin-top:3px;line-height:1.5}
+
+/* BUDGET PANEL */
+.budget-panel{border-radius:12px;padding:12px;margin:12px 0;border:1.5px solid;transition:all .4s}
+.budget-panel.ok{background:#E8F5E9;border-color:#A5D6A7}
+.budget-panel.warn{background:#FFF8E1;border-color:#FFE082}
+.budget-panel.danger{background:#FFEBEE;border-color:#EF9A9A}
+.budget-panel.deficit{background:#F3E5F5;border-color:#CE93D8}
+.bp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.bp-label{font-size:11px;font-weight:700}
+.bp-label.ok{color:#2E7D32}
+.bp-label.warn{color:#E65100}
+.bp-label.danger{color:#C62828}
+.bp-label.deficit{color:#6A1B9A}
+.bp-amount{font-family:'Black Han Sans',sans-serif;font-size:20px}
+.bp-amount.ok{color:#2E7D32}
+.bp-amount.warn{color:#E65100}
+.bp-amount.danger{color:#C62828}
+.bp-amount.deficit{color:#6A1B9A}
+.bp-sub{font-size:10px;margin-bottom:6px}
+.bp-sub.ok{color:#43A047}
+.bp-sub.warn{color:#FFA726}
+.bp-sub.danger{color:#EF5350}
+.bp-sub.deficit{color:#AB47BC}
+.bp-bar-bg{height:7px;background:rgba(0,0,0,.1);border-radius:4px;overflow:hidden}
+.bp-bar-fill{height:100%;border-radius:4px;transition:width .6s ease,background .4s}
+.formula-box{background:#FFF8E1;border:1px solid #FFE082;border-radius:10px;padding:9px 11px;margin-top:4px}
+.formula-ttl{font-size:10px;font-weight:700;color:#E65100;margin-bottom:4px}
+.formula-row{font-size:9.5px;color:#555;line-height:1.7}
+.formula-row b{color:#333}
+.votes-box{margin-top:10px;background:var(--navy);color:#fff;border-radius:14px;padding:13px;text-align:center}
+.vb-label{font-size:11px;opacity:.65;margin-bottom:4px}
+.vb-num{font-family:'Black Han Sans',sans-serif;font-size:28px;color:var(--gold)}
+.vb-detail{font-size:10px;opacity:.4}
+.vb-bar-bg{height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:8px}
+.vb-bar-fill{height:100%;border-radius:3px;background:var(--gold);transition:width .6s ease}
+.vb-win{font-size:9px;color:rgba(255,255,255,.45);margin-top:4px}
+
+/* MAIN */
+.main-content{flex:1;padding:22px;overflow-y:auto}
+.scenario-card{background:#fff;border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 2px 12px rgba(0,0,0,.08);border-left:6px solid var(--red);animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.sc-header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.sc-emoji{font-size:42px;line-height:1}
+.sc-round{font-size:11px;font-weight:700;color:var(--red);letter-spacing:1px;margin-bottom:3px}
+.sc-title{font-family:'Black Han Sans',sans-serif;font-size:22px;color:var(--navy)}
+.sc-body{font-size:14.5px;line-height:1.8;color:#444;background:#f9f9fb;border-radius:10px;padding:14px}
+.budget-summary{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 16px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.06);border:1.5px solid var(--border)}
+.bs-label{font-size:12px;font-weight:700;color:var(--muted)}
+.bs-val{font-family:'Black Han Sans',sans-serif;font-size:16px}
+.bs-hint{font-size:11px;color:var(--muted);margin-left:auto}
+.choices-label{font-family:'Black Han Sans',sans-serif;font-size:15px;color:var(--navy);margin-bottom:12px}
+.choices-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice-btn{background:#fff;border:2.5px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;text-align:left;transition:all .2s;font-family:'Noto Sans KR',sans-serif;display:flex;flex-direction:column}
+.choice-btn:hover{border-color:var(--navy);transform:translateY(-2px);box-shadow:0 6px 18px rgba(13,36,97,.15)}
+.choice-btn.selected{border-color:var(--red);background:#FFF5F5}
+.choice-btn:disabled{cursor:not-allowed;opacity:.6}
+.ch-label{display:inline-flex;width:28px;height:28px;background:var(--navy);color:#fff;font-family:'Black Han Sans',sans-serif;font-size:14px;border-radius:50%;align-items:center;justify-content:center;margin-bottom:7px}
+.ch-text{font-weight:700;font-size:13px;color:var(--navy);margin-bottom:4px;line-height:1.4}
+.ch-detail{font-size:11px;color:var(--muted);line-height:1.5;flex:1}
+.ch-cost{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700;align-self:flex-start}
+.ch-cost.neg{background:#FFEBEE;color:#C62828}
+.ch-cost.pos{background:#E8F5E9;color:#2E7D32}
+.ch-cost.zero{background:#F5F5F5;color:#777}
+
+/* OVERLAY */
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:center;justify-content:center;padding:20px}
+#overlay.active{display:flex}
+.react-card{background:#fff;border-radius:20px;padding:26px;max-width:580px;width:100%;max-height:88vh;overflow-y:auto;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.rc-title{font-family:'Black Han Sans',sans-serif;font-size:20px;color:var(--navy);margin-bottom:6px}
+.rc-choice{font-size:13px;color:var(--navy);font-weight:700;background:#EEF2FF;padding:8px 12px;border-radius:8px;margin-bottom:14px;border-left:4px solid var(--navy)}
+.rc-budget{display:flex;align-items:center;justify-content:space-between;border-radius:10px;padding:10px 14px;margin-bottom:14px;border:1.5px solid}
+.rc-budget.pos{background:#E8F5E9;border-color:#A5D6A7}
+.rc-budget.neg{background:#FFEBEE;border-color:#EF9A9A}
+.rc-budget.zero{background:#F5F5F5;border-color:#DDD}
+.rc-budget-left{font-size:13px;font-weight:700}
+.rc-budget-left.pos{color:#2E7D32}
+.rc-budget-left.neg{color:#C62828}
+.rc-budget-left.zero{color:#777}
+.rc-budget-right{font-size:12px;color:var(--muted)}
+.rs{font-size:10px;font-weight:700;letter-spacing:.5px;color:#aaa;margin:12px 0 7px;text-transform:uppercase}
+.react-list{display:flex;flex-direction:column;gap:7px;margin-bottom:6px}
+.ri{border-radius:11px;padding:10px 12px;display:flex;align-items:flex-start;gap:10px}
+.ri.pos{background:#E8F5E9;border-left:4px solid #43A047}
+.ri.neu{background:#FFF8E1;border-left:4px solid #FFA726}
+.ri.neg{background:#FFEBEE;border-left:4px solid #E53935}
+.ri-icon{font-size:19px;flex-shrink:0;margin-top:2px}
+.ri-body{flex:1}
+.ri-name{font-size:11px;font-weight:700;margin-bottom:2px;color:#222}
+.ri-quote{font-size:12px;color:#333;line-height:1.55;font-style:italic}
+.ri-delta{font-weight:900;font-size:15px;white-space:nowrap;flex-shrink:0;align-self:center}
+.ri-delta.pos{color:#43A047}
+.ri-delta.neg{color:#E53935}
+.ri-delta.neu{color:#FFA726}
+.learn-box{background:#EEF5FF;border-left:4px solid var(--navy);border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:18px;margin-top:12px}
+.learn-label{font-size:11px;font-weight:700;color:var(--navy);margin-bottom:4px;letter-spacing:.5px}
+.learn-text{font-size:13px;color:#333;line-height:1.6}
+.btn-next{width:100%;background:linear-gradient(135deg,var(--red),#8B0000);color:#fff;border:none;font-family:'Black Han Sans',sans-serif;font-size:18px;letter-spacing:1px;padding:13px;border-radius:12px;cursor:pointer;transition:all .2s}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(198,40,40,.4)}
+
+/* RESULTS */
+#s-result{background:linear-gradient(160deg,#0D1B3E 0%,#1A2D5A 60%,#0D2461 100%);align-items:center;justify-content:center;padding:40px 20px;position:relative;overflow:hidden}
+.result-card{background:#fff;border-radius:24px;padding:32px;max-width:660px;width:100%;text-align:center;position:relative;z-index:1;animation:slideUp .5s ease}
+.res-emoji{font-size:56px;margin-bottom:8px;display:block}
+.res-title{font-family:'Black Han Sans',sans-serif;font-size:28px;margin-bottom:4px}
+.res-sub{color:var(--muted);font-size:14px;margin-bottom:22px;line-height:1.5}
+.vbar-label-row{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:5px}
+.vbar-bg{height:22px;background:#f0f0f0;border-radius:11px;overflow:hidden;display:flex;margin-bottom:16px}
+.vbar-mine{border-radius:11px 0 0 11px;display:flex;align-items:center;padding-left:10px;transition:width 1.5s ease}
+.vbar-opp{flex:1;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.vbar-mine-txt{font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.vbar-opp-txt{font-size:11px;font-weight:700;color:#999;white-space:nowrap}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.res-half-title{font-size:11px;font-weight:700;color:#888;letter-spacing:.5px;margin-bottom:8px;text-align:left}
+.breakdown{display:grid;gap:8px}
+.bk{border-radius:10px;padding:9px 6px;text-align:center}
+.bk-icon{font-size:18px;margin-bottom:2px;display:block}
+.bk-name{font-size:9px;color:var(--muted);margin-bottom:2px}
+.bk-votes{font-size:14px;font-weight:900;color:var(--navy)}
+.bk-pct{font-size:9px;color:#aaa}
+.budget-result{border-radius:14px;padding:14px;text-align:center;border:2px solid}
+.budget-result.surplus{background:#E8F5E9;border-color:#A5D6A7}
+.budget-result.balanced{background:#FFF8E1;border-color:#FFE082}
+.budget-result.deficit{background:#FFEBEE;border-color:#EF9A9A}
+.br-icon{font-size:32px;margin-bottom:6px;display:block}
+.br-label{font-size:11px;font-weight:700;margin-bottom:4px}
+.br-label.surplus{color:#2E7D32}
+.br-label.balanced{color:#E65100}
+.br-label.deficit{color:#C62828}
+.br-amount{font-family:'Black Han Sans',sans-serif;font-size:22px;margin-bottom:4px}
+.br-amount.surplus{color:#2E7D32}
+.br-amount.balanced{color:#E65100}
+.br-amount.deficit{color:#C62828}
+.br-sub{font-size:11px;color:#888;line-height:1.5}
+.edu-box{background:#EEF5FF;border-left:4px solid var(--navy);border-radius:0 12px 12px 0;padding:14px;text-align:left;margin-bottom:20px;margin-top:16px}
+.edu-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:5px}
+.edu-text{font-size:13px;color:#333;line-height:1.65}
+.btn-restart{background:var(--gold);color:#333;border:none;font-family:'Black Han Sans',sans-serif;font-size:18px;letter-spacing:1px;padding:13px 48px;border-radius:50px;cursor:pointer;transition:all .2s}
+.btn-restart:hover{transform:scale(1.05);box-shadow:0 4px 20px rgba(249,168,37,.5)}
+.confetti{position:fixed;border-radius:2px;pointer-events:none;animation:cfall linear forwards}
+@keyframes cfall{0%{transform:translateY(0) rotateZ(0)}100%{transform:translateY(110vh) rotateZ(640deg);opacity:0}}
+
+.toggle-sec{
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;user-select:none;padding:4px 0;margin:12px 0 0;
+}
+.toggle-sec-label{font-size:11px;font-weight:700;letter-spacing:.5px;color:#555;text-transform:uppercase}
+.toggle-arrow{font-size:11px;color:#bbb;transition:transform .25s}
+.toggle-arrow.open{transform:rotate(180deg)}
+.toggle-body{overflow:hidden;transition:max-height .3s ease,opacity .25s ease;max-height:0;opacity:0}
+.toggle-body.open{max-height:600px;opacity:1}
+.watermark{
+  position:absolute;bottom:16px;right:20px;
+  font-size:12px;font-weight:700;letter-spacing:.5px;
+  color:rgba(255,255,255,.35);z-index:2;pointer-events:none;
+  font-family:'Noto Sans KR',sans-serif;
+}
+.watermark-result{
+  position:absolute;bottom:12px;right:16px;
+  font-size:11px;font-weight:700;letter-spacing:.5px;
+  color:rgba(0,0,0,.18);z-index:2;pointer-events:none;
+  font-family:'Noto Sans KR',sans-serif;
+}
+.btn-save{
+  flex:1;min-width:120px;background:#fff;color:#2E7D32;
+  border:2px solid #2E7D32;font-family:'Black Han Sans',sans-serif;
+  font-size:15px;padding:11px 8px;border-radius:12px;cursor:pointer;transition:all .2s;
+}
+.btn-save:hover{background:#E8F5E9;}
+.btn-save.saving{opacity:.6;cursor:not-allowed;}
+
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);
+  color:rgba(255,255,255,.85);font-size:12px;font-weight:700;
+  padding:6px 12px;border-radius:8px;cursor:pointer;
+  transition:all .2s;font-family:'Noto Sans KR',sans-serif;
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+}
+.btn-back:hover:not(:disabled){background:rgba(255,255,255,.22);color:#fff;}
+.btn-back:disabled{opacity:.25;cursor:not-allowed;}
+/* Panel / Result tabs */
+.vp-tabs{display:flex;gap:4px;margin-bottom:10px}
+.vp-tab{flex:1;padding:5px 2px;font-size:11px;font-weight:700;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;background:#fff;transition:all .2s;font-family:'Noto Sans KR',sans-serif;color:var(--muted)}
+.vp-tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.res-tabs{display:flex;gap:6px;margin-bottom:12px}
+.res-tab{flex:1;padding:8px;font-size:12px;font-weight:700;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;background:#fff;transition:all .2s;font-family:'Noto Sans KR',sans-serif;color:var(--muted)}
+.res-tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* DIFFICULTY */
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px}
+.diff-btn{border:2.5px solid var(--border);border-radius:12px;padding:12px 6px;cursor:pointer;text-align:center;background:#fff;transition:all .2s;font-family:'Noto Sans KR',sans-serif}
+.diff-btn:hover{transform:scale(1.03)}
+.diff-btn.on-easy{border-color:#43A047;background:#E8F5E9}
+.diff-btn.on-normal{border-color:#1565C0;background:#E3F2FD}
+.diff-btn.on-hard{border-color:#C62828;background:#FFEBEE}
+.diff-icon{font-size:22px;display:block;margin-bottom:4px}
+.diff-name{font-size:13px;font-weight:700;display:block;margin-bottom:2px}
+.diff-name.easy{color:#2E7D32}
+.diff-name.normal{color:#1565C0}
+.diff-name.hard{color:#C62828}
+.diff-desc{font-size:10px;color:var(--muted);line-height:1.4}
+.hdr-diff{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;align-self:center}
+.hdr-diff.easy{background:rgba(67,160,71,.25);color:#69F0AE}
+.hdr-diff.normal{background:rgba(25,118,210,.25);color:#82B1FF}
+.hdr-diff.hard{background:rgba(198,40,40,.25);color:#FF5252}
+.rc-deficit-warn{background:#4A0000;border:1.5px solid #C62828;border-radius:10px;padding:10px 14px;margin-bottom:14px;text-align:center}
+.rc-deficit-warn-txt{font-family:'Black Han Sans',sans-serif;font-size:15px;color:#FF5252}
+.rc-deficit-warn-sub{font-size:11px;color:rgba(255,255,255,.65);margin-top:3px}
+.defeat-banner{background:linear-gradient(135deg,#4A0000,#8B0000);border-radius:14px;padding:20px;text-align:center;margin-bottom:16px}
+.defeat-banner-icon{font-size:40px;display:block;margin-bottom:8px}
+.defeat-banner-title{font-family:'Black Han Sans',sans-serif;font-size:20px;color:#FF5252;margin-bottom:4px}
+.defeat-banner-sub{font-size:13px;color:rgba(255,255,255,.7);line-height:1.5}
+/* DETAIL MODAL */
+#detail-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+#detail-modal.active{display:flex}
+.detail-card{background:#fff;border-radius:20px;width:100%;max-width:640px;margin:auto;animation:slideUp .3s ease;overflow:hidden}
+.detail-tabs{display:flex;border-bottom:2px solid var(--border)}
+.dtab{flex:1;padding:13px 6px;font-size:13px;font-weight:700;color:var(--muted);background:#fff;border:none;cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif}
+.dtab.on{color:var(--navy);border-bottom:3px solid var(--navy);margin-bottom:-2px}
+.detail-body{padding:20px;max-height:76vh;overflow-y:auto}
+.detail-close{display:flex;justify-content:flex-end;margin-bottom:14px}
+.btn-close{background:var(--navy);color:#fff;border:none;font-family:'Black Han Sans',sans-serif;font-size:14px;padding:8px 20px;border-radius:30px;cursor:pointer}
+/* Chart */
+.chart-wrap{background:#F8F9FB;border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:8px}
+.chart-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.cl-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#555}
+.cl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+/* Policy item cards */
+.policy-item{border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:#fff}
+.policy-item-header{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.pi-round{font-size:10px;font-weight:700;color:#fff;background:var(--navy);padding:2px 8px;border-radius:20px;white-space:nowrap}
+.pi-emoji{font-size:17px;line-height:1}
+.pi-scene{font-size:12px;font-weight:700;color:var(--navy);flex:1}
+.pi-cost{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.pi-cost.pos{background:#E8F5E9;color:#2E7D32}
+.pi-cost.neg{background:#FFEBEE;color:#C62828}
+.pi-choice-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pi-choice-badge{display:inline-flex;width:22px;height:22px;background:var(--red);color:#fff;font-family:'Black Han Sans',sans-serif;font-size:12px;border-radius:50%;align-items:center;justify-content:center;flex-shrink:0}
+.pi-choice-text{font-size:12px;font-weight:700;color:#333;flex:1;line-height:1.4}
+.pi-fx{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.pi-fx-item{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:700}
+.pi-fx-item.pos{background:#E8F5E9;color:#2E7D32}
+.pi-fx-item.neg{background:#FFEBEE;color:#C62828}
+.pi-fx-item.neu{background:#F5F5F5;color:#999}
+.pi-votes-row{font-size:11px;color:var(--muted);padding-top:6px;border-top:1px solid #f0f0f0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pi-delta{font-weight:900;font-size:13px}
+/* Result action buttons */
+.res-actions{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.btn-detail{flex:1;min-width:120px;background:#fff;color:var(--navy);border:2px solid var(--navy);font-family:'Black Han Sans',sans-serif;font-size:15px;padding:11px 8px;border-radius:12px;cursor:pointer;transition:all .2s}
+.btn-detail:hover{background:#EEF2FF}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="s-intro" class="screen active">
+  <div class="stars" id="stars"></div>
+  <div class="badge-edu">📚 6학년 1학기 사회 — 민주주의와 선거</div>
+  <div class="intro-title">나는<br><span>후보다!</span></div>
+  <div class="intro-sub">선거 활동 시뮬레이션 · 6가지 공약 상황 도전</div>
+  <div class="voter-tags">
+    <div class="vtag">👨‍💻 20·30대 200명</div>
+    <div class="vtag">👨‍👩‍👦 40·50대 250명</div>
+    <div class="vtag">👴 60대 이상 150명</div>
+    <div class="vtag ov">🌿 환경단체 100명 <small style="opacity:.7">(교집합)</small></div>
+    <div class="vtag ov">🏪 상인층 150명 <small style="opacity:.7">(교집합)</small></div>
+  </div>
+  <div class="voter-tags" style="margin-top:8px">
+    <div class="vtag bgt">💰 선거 예산 60억원 (매우 엄격한 제한)</div>
+  </div>
+  <div class="vtag-note">정책마다 예산이 증감합니다 · 모든 정책을 다 쓸 수는 없어요!</div>
+  <button class="btn-start" onclick="go('s-setup')">게임 시작하기 🗳️</button>
+  <div class="intro-desc">총 유권자 600명 · 301표 이상 득표 시 당선!</div>
+  <div class="watermark">made by 박선생</div>
+</div>
+
+<!-- SETUP -->
+<div id="s-setup" class="screen">
+  <div style="background:var(--cream);flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div class="setup-wrap">
+      <div class="setup-title">후보자 등록</div>
+      <div class="setup-sub">나만의 후보자를 만들어 선거에 도전하세요!</div>
+      <label class="form-label">후보자 이름</label>
+      <input class="form-input" id="inp-name" type="text" placeholder="이름을 입력하세요" maxlength="10">
+      <label class="form-label">후보자 상징</label>
+      <div class="avatar-grid" id="av-grid"></div>
+      <label class="form-label">선거 슬로건</label>
+      <div class="slogan-grid" id="sl-grid"></div>
+      <label class="form-label">난이도 선택</label>
+      <div class="diff-grid" id="diff-grid">
+        <button class="diff-btn" id="db-easy" onclick="setDiff('easy')">
+          <span class="diff-icon">🌱</span>
+          <span class="diff-name easy">쉬움</span>
+          <span class="diff-desc">예산 80억<br>반발 약함</span>
+        </button>
+        <button class="diff-btn on-normal" id="db-normal" onclick="setDiff('normal')">
+          <span class="diff-icon">⚖️</span>
+          <span class="diff-name normal">보통</span>
+          <span class="diff-desc">예산 60억<br>표준 난이도</span>
+        </button>
+        <button class="diff-btn" id="db-hard" onclick="setDiff('hard')">
+          <span class="diff-icon">🔥</span>
+          <span class="diff-name hard">어려움</span>
+          <span class="diff-desc">예산 40억<br>반발 강함</span>
+        </button>
+      </div>
+      <button class="btn-go" onclick="startGame()">선거 운동 시작! 🎤</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" class="screen">
+  <div class="game-header">
+    <div class="cand-info">
+      <span class="cand-icon" id="hdr-icon">🎤</span>
+      <div>
+        <div class="cand-name" id="hdr-name">후보자</div>
+        <div class="cand-slogan" id="hdr-slogan">슬로건</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <button class="btn-back" id="btn-back" onclick="goBack()" disabled>↩ 되돌리기</button>
+      <div class="hdr-budget">
+        <div class="hdr-budget-label">💰 선거 예산</div>
+        <div class="hdr-budget-val ok" id="hdr-budget-val">60억원</div>
+      </div>
+      <span class="hdr-diff normal" id="hdr-diff">보통</span>
+      <div class="prog-area">
+        <div class="prog-label">선거 운동 진행도</div>
+        <div class="prog-dots" id="prog-dots"></div>
+      </div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div class="voter-panel" id="voter-panel-root"></div>
+    <div class="main-content"><div id="scenario-area"></div></div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="s-result" class="screen">
+  <div class="stars" id="stars2"></div>
+  <div class="result-card">
+    <span class="res-emoji" id="res-emoji">🏆</span>
+    <div class="res-title" id="res-title">선거 결과</div>
+    <div class="res-sub" id="res-sub"></div>
+    <div id="vote-bars"></div>
+    <div class="res-grid" id="res-grid">
+      <div>
+        <div class="res-tabs">
+          <button class="res-tab on" id="rtab-age" onclick="switchResTab('age')">👥 연령대별 득표</button>
+          <button class="res-tab" id="rtab-int" onclick="switchResTab('int')">🎯 관심그룹별 지지</button>
+        </div>
+        <div id="res-age-panel">
+          <div class="breakdown" id="breakdown-age" style="grid-template-columns:repeat(3,1fr)"></div>
+        </div>
+        <div id="res-int-panel" style="display:none">
+          <div class="breakdown" id="breakdown-int" style="grid-template-columns:repeat(2,1fr)"></div>
+        </div>
+      </div>
+      <div>
+        <div class="res-half-title">예산 운용 결과</div>
+        <div class="budget-result" id="budget-result"></div>
+      </div>
+    </div>
+    <div class="edu-box"><div class="edu-title">🎓 민주주의와 선거 학습 포인트</div><div class="edu-text" id="edu-text"></div></div>
+    <div class="res-actions">
+      <button class="btn-detail" onclick="openDetail('chart')">📈 득표 추이 보기</button>
+      <button class="btn-detail" onclick="openDetail('policy')">📋 나의 선택 보기</button>
+      <button class="btn-save" id="btn-save" onclick="saveResultImage()">📷 결과 저장</button>
+    </div>
+    <button class="btn-restart" onclick="restartGame()">🔄 다시 도전하기</button>
+    <div class="watermark-result">made by 박선생</div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="detail-modal">
+  <div class="detail-card">
+    <div class="detail-tabs">
+      <button class="dtab on" id="dtab-chart" onclick="switchTab('chart')">📈 득표 추이</button>
+      <button class="dtab" id="dtab-policy" onclick="switchTab('policy')">📋 나의 선택</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-close"><button class="btn-close" onclick="closeDetail()">✕ 닫기</button></div>
+      <div id="detail-chart-panel">
+        <div class="chart-wrap">
+          <div class="chart-title">📈 라운드별 득표수 변화</div>
+          <canvas id="result-chart" style="display:block;width:100%"></canvas>
+          <div class="chart-legend" id="chart-legend"></div>
+        </div>
+      </div>
+      <div id="detail-policy-panel" style="display:none">
+        <div id="policy-summary-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div class="react-card">
+    <div class="rc-title">유권자들의 반응</div>
+    <div class="rc-choice" id="rc-choice"></div>
+    <div id="rc-budget-banner"></div>
+    <div class="rs">연령대별 반응</div>
+    <div class="react-list" id="react-age"></div>
+    <div class="toggle-sec" onclick="toggleOverlayInt()" style="margin:10px 0 0">
+      <span class="rs" style="margin:0">관심사별 반응 (교집합 유권자)</span>
+      <span class="toggle-arrow" id="ov-int-arrow" style="font-size:12px;color:#bbb">▼</span>
+    </div>
+    <div class="toggle-body" id="ov-int-body">
+      <div class="react-list" id="react-int" style="margin-top:7px"></div>
+    </div>
+    <div class="learn-box"><div class="learn-label">💡 생각해 봐요</div><div class="learn-text" id="learn-txt"></div></div>
+    <button class="btn-next" id="btn-next" onclick="closeReaction()">다음 상황으로 ▶</button>
+  </div>
+</div>
+
+<script>
+const AVATARS=[
+  {icon:'🎤',name:'연설가'},{icon:'🌟',name:'스타'},
+  {icon:'🦅',name:'독수리'},{icon:'🌱',name:'새싹'},
+  {icon:'🏔️',name:'산'},{icon:'🌊',name:'파도'},
+  {icon:'🌻',name:'해바라기'},{icon:'💡',name:'아이디어'}
+];
+const SLOGANS=[
+  '모두를 위한 새로운 출발!','함께라면 할 수 있습니다!',
+  '여러분의 목소리가 힘입니다!','변화는 지금부터 시작됩니다!'
+];
+const AGS=[
+  {key:'y',name:'20·30대',icon:'👨‍💻',count:200,color:'#00695C',bg:'#E0F2F1'},
+  {key:'m',name:'40·50대',icon:'👨‍👩‍👦',count:250,color:'#1565C0',bg:'#E3F2FD'},
+  {key:'s',name:'60대 이상',icon:'👴',count:150,color:'#6A1B9A',bg:'#F3E5F5'}
+];
+const IGS=[
+  {key:'eco',    name:'환경단체', icon:'🌿', count:80,  color:'#2E7D32', bg:'#E8F5E9', ov:{y:50,m:20,s:10}},
+  {key:'merch',  name:'자영업자', icon:'🏪', count:100, color:'#E65100', bg:'#FBE9E7', ov:{y:20,m:60,s:20}},
+  {key:'parent', name:'학부모',   icon:'👨‍👩‍👦', count:120, color:'#1565C0', bg:'#E3F2FD', ov:{y:20,m:90,s:10}},
+  {key:'welfare',name:'복지·의료',icon:'💊', count:90,  color:'#6A1B9A', bg:'#F3E5F5', ov:{y:10,m:30,s:50}}
+];
+const AGW=0.6,IGW=0.4;
+const PURE={y:100,m:50,s:60};
+const DIFF_CONFIG={
+  easy:  {budget:80, negMult:0.7,  recoveryRate:0.8,  label:'🌱 쉬움',   cls:'easy'},
+  normal:{budget:60, negMult:1.0,  recoveryRate:0.55, label:'⚖️ 보통',   cls:'normal'},
+  hard:  {budget:40, negMult:1.35, recoveryRate:0.3,  label:'🔥 어려움', cls:'hard'}
+};
+const SC=[
+  {emoji:'🚦',scene:'학교 앞 교통 안전',
+   sit:'등하굣길마다 학교 앞 도로가 극도로 혼잡합니다. 불법 주차 차량으로 학생들이 위험에 노출되고, 자영업자들은 손님이 줄었다고 합니다. 여러분은 어떤 정책을 펼치겠습니까?',
+   learn:'같은 도로 위에서도 학부모·자영업자·어르신의 이해관계는 모두 다릅니다. 어느 한쪽만 만족시키면 반드시 강한 반발이 생깁니다. 민주주의에서 대표자는 이 갈등 속에서 최선의 균형을 찾아야 합니다.',
+   ch:[
+    {l:'A',t:'어린이 보호구역 강화 + 안전 펜스 설치',d:'학교 앞 전 구간에 안전 펜스를 설치하고 보호구역을 강화합니다.',cost:-15,costLabel:'펜스·표지판 설치비',
+     fx:{y:+20,m:+45,s:+10,eco:+15,merch:-45,parent:+50,welfare:+5},
+     rx:{y:'아이들이 안전하게 등교할 수 있겠어요! 찬성합니다.',m:'이 정책 때문에 투표할 거예요! 완전 지지합니다!',s:'어린이 보호는 당연한 일이죠.',eco:'차량 통제로 배기가스도 줄어서 좋아요!',merch:'주차 공간이 사라지면 손님이 완전히 끊겨요!',parent:'우리 아이들 안전이 최우선이에요! 적극 지지합니다!',welfare:'어린이 보호는 좋지만 어르신 보행로도 챙겨주세요.'}},
+    {l:'B',t:'공영 주차장 건설로 불법 주차 해결',d:'학교 인근에 공영 주차장을 건설하여 불법 주차 문제를 근본적으로 해결합니다.',cost:-35,costLabel:'주차장 건설비 (고비용)',
+     fx:{y:-20,m:-10,s:+20,eco:-40,merch:+45,parent:-15,welfare:+20},
+     rx:{y:'차만 더 늘리는 게 해결책이에요? 아이들 안전은요?!',m:'주차장 생겨도 안전 문제는 그대로잖아요!',s:'어르신들 이동이 훨씬 편해지겠어요!',eco:'차를 더 끌어들이면 오염이 심각해져요!',merch:'드디어 손님들이 마음 편히 올 수 있겠어요! 강력 지지!',parent:'주차장만으로는 아이들 안전이 해결 안 돼요!',welfare:'어르신들 이동이 훨씬 편해져서 좋아요.'}},
+    {l:'C',t:'자전거 도로 확대 + 통학버스 도입',d:'자전거 도로를 넓히고 통학 버스를 도입하여 친환경적으로 등하교합니다.',cost:-20,costLabel:'도로 공사 + 버스 운영비',
+     fx:{y:+40,m:+10,s:-25,eco:+45,merch:-35,parent:+35,welfare:-25},
+     rx:{y:'자전거 등교! 건강도 챙기고 환경도 살리고 완전 좋아요!',m:'통학버스는 좋지만 도로가 좁아지는 게 걱정돼요.',s:'도로가 좁아지면 어르신들이 위험해요! 절대 반대입니다!',eco:'친환경 교통 혁명이에요! 적극 지지합니다!',merch:'배달 차량이 못 다니면 저희 장사 완전히 망해요!',parent:'통학버스로 아이들 안전하게! 너무 좋아요!',welfare:'도로가 좁아지면 어르신들은 더 위험해요.'}},
+    {l:'D',t:'일방통행 지정 + 불법 주차 단속 강화',d:'학교 앞 도로를 일방통행으로 지정하고 불법 주차 단속을 강화합니다.',cost:-5,costLabel:'단속 장비·인력 비용',
+     fx:{y:+10,m:+15,s:+10,eco:+5,merch:-15,parent:+20,welfare:+10},
+     rx:{y:'근본 해결은 아니지만 그나마 낫네요.',m:'교통 흐름이 나아지면 등교가 좀 편해지겠죠.',s:'질서가 잡히면 저도 다니기 편해지겠어요.',eco:'소소한 개선이지만 긍정적이에요.',merch:'단속이 강화되면 우리 가게 앞 손님들이 줄어요!',parent:'질서가 잡히면 아이들도 안전해지겠죠.',welfare:'교통 질서가 잡히면 어르신들도 편해요.'}}
+  ]},
+  {emoji:'🏪',scene:'전통시장 vs 대형 쇼핑몰',
+   sit:'시 외곽에 대형 복합 쇼핑몰 건설 제안이 들어왔습니다. 일자리 창출과 시민 편의가 기대되지만, 자영업자들은 생존을 걱정합니다. 어떻게 결정하겠습니까?',
+   learn:'경제 정책은 반드시 이익 보는 쪽과 손해 보는 쪽을 만듭니다. 대형 쇼핑몰은 소비자에게 편리하지만 소상공인의 삶을 무너뜨릴 수 있습니다. 균형이 아닌 극단적 선택은 강한 반발을 부릅니다.',
+   ch:[
+    {l:'A',t:'대형 쇼핑몰 적극 유치',d:'일자리 창출과 시민 편의를 위해 대형 쇼핑몰 유치를 적극 추진합니다.',cost:+15,costLabel:'기업 유치 세수 수입',
+     fx:{y:+35,m:+25,s:-25,eco:-45,merch:-50,parent:+25,welfare:-30},
+     rx:{y:'다양한 브랜드가 생기고 쇼핑이 훨씬 편해요!',m:'가족 쇼핑이 편해지겠네요.',s:'정겨운 시장이 없어지면 마음이 아파요.',eco:'대규모 개발은 자연환경을 심각하게 훼손해요!',merch:'우리 시장을 없애라는 거예요?! 절대 용납 못 해요!!',parent:'가족 쇼핑 편해지고 여러 브랜드도 생기고 좋아요!',welfare:'오래된 전통시장이 없어지면 너무 서운해요.'}},
+    {l:'B',t:'전통시장 현대화 지원 (리모델링·앱 개발)',d:'전통시장에 현대적 시설을 갖추고 온라인 주문 시스템을 도입해 경쟁력을 키웁니다.',cost:-20,costLabel:'시장 리모델링·앱 개발비',
+     fx:{y:-25,m:+10,s:+35,eco:+15,merch:+50,parent:+5,welfare:+35},
+     rx:{y:'솔직히 앱 생겨도 전통시장은 잘 안 가게 될 것 같아요.',m:'지역 경제 살리기, 나쁘지 않은 방향이에요.',s:'우리 시장을 살려줘서 너무 감사해요!',eco:'기존 시설 재활용, 환경 부담이 훨씬 줄어요!',merch:'드디어 우리 편! 온 동네 표를 몰아드리겠습니다!!',parent:'앱 주문이 되면 시장도 편하게 이용할 수 있겠어요.',welfare:'우리 시장을 지켜줘서 정말 고마워요!'}},
+    {l:'C',t:'전통시장 + 소규모 문화 공간 공존',d:'전통시장을 유지하면서 인근에 문화와 쇼핑이 공존하는 소규모 복합 공간을 조성합니다.',cost:-15,costLabel:'복합 공간 조성비',
+     fx:{y:+20,m:+20,s:+15,eco:-20,merch:+10,parent:+20,welfare:+15},
+     rx:{y:'문화 공간도 있고 시장도 있고, 괜찮은 조합이에요.',m:'균형 잡힌 방향이에요. 지지합니다.',s:'시장도 살고 새로운 공간도 생기고 좋네요.',eco:'새 건물 짓는 건 그래도 환경에 부담이 돼요.',merch:'대형마트보단 낫죠.',parent:'문화 공간도 있고 시장도 있고 가족이 즐기기 좋아요.',welfare:'시장도 살고 새로운 공간도 생겨서 좋아요.'}},
+    {l:'D',t:'지역 소상공인 협동조합 설립 지원',d:'소상공인들이 협동조합을 만들어 공동 마케팅과 유통을 할 수 있도록 지원합니다.',cost:-10,costLabel:'협동조합 창업 지원금',
+     fx:{y:+10,m:-15,s:+20,eco:+20,merch:+40,parent:+10,welfare:+20},
+     rx:{y:'협동조합 개념은 멋지지만 우리 실생활에 얼마나 도움이 될까요?',m:'지역 경제 자립은 좋지만 경쟁력이 생길지 걱정이에요.',s:'우리가 힘 합치면 대기업도 이겨요!',eco:'소규모 지역 경제 활성화, 환경에도 좋아요!',merch:'드디어 우리끼리 뭉칠 기회가 생겼어요! 전폭 지지!',parent:'지역 경제가 살아나면 가정에도 도움이 되죠.',welfare:'힘을 합쳐 살아남는 것, 좋아요!'}}
+  ]},
+  {emoji:'🎮',scene:'주민 커뮤니티 공간',
+   sit:'청소년들이 방과 후 안전하게 활동할 공간이 매우 부족합니다. 하지만 예산이 한정되어 있어 다른 곳의 예산을 줄여야 할 수도 있는 상황입니다.',
+   learn:'한정된 예산에서 어느 세대를 먼저 챙기느냐는 명확한 선택입니다. 청소년 시설에 집중하면 어르신들이 소외되고, 통합 시설은 모두를 어느 정도 만족시키지만 아무도 완전히 만족하지 못합니다.',
+   ch:[
+    {l:'A',t:'청소년 전용 문화센터 건립',d:'청소년 전용 문화센터를 새로 건립하여 다양한 프로그램을 운영합니다.',cost:-45,costLabel:'신축 건설비 (고비용)',
+     fx:{y:+25,m:+40,s:-35,eco:-20,merch:+10,parent:+45,welfare:-35},
+     rx:{y:'방과후에 갈 곳이 생겼어요! 너무 기쁩니다!',m:'우리 아이들을 위한 공간! 정말 좋아요!',s:'청소년만을 위한 예산이라니... 어르신 복지는 어디 갔나요?!',eco:'신축 건물은 탄소 배출이 정말 커요.',merch:'청소년들이 몰리면 주변 상권도 살아나겠네요!',parent:'우리 아이들을 위한 공간! 적극 지지합니다!',welfare:'거대한 청소년 시설에 예산을 쏟다니... 어르신 복지는 어디 갔나요?!'}},
+    {l:'B',t:'어르신·청소년 세대 통합 복합 시설',d:'어르신과 청소년이 함께 사용하는 복합 커뮤니티 센터를 건립합니다.',cost:-35,costLabel:'복합시설 건설비',
+     fx:{y:-20,m:+25,s:+40,eco:+10,merch:-15,parent:+20,welfare:+35},
+     rx:{y:'어르신들과 같이 써야 한다니... 우리만의 공간이 아니잖아요.',m:'세대 교류가 생기면 공동체가 강해지겠죠!',s:'젊은이들과 함께하는 공간이라니 정말 기대돼요!',eco:'기존 부지 활용으로 환경 부담을 줄일 수 있어요.',merch:'다양한 연령이 이용하면 상권에 좋지만 건설비가 너무 커요.',parent:'아이들이 어르신들과 교류하는 것도 좋은 경험이에요.',welfare:'젊은이들과 함께하는 공간, 정말 기대돼요!'}},
+    {l:'C',t:'학교 시설 방과후 개방 확대',d:'기존 학교 시설을 방과후에 개방하여 청소년들이 자유롭게 활용하도록 합니다.',cost:-5,costLabel:'관리·운영 인력비 (저비용)',
+     fx:{y:+10,m:+15,s:+5,eco:+20,merch:-25,parent:+25,welfare:+5},
+     rx:{y:'학교에서 또 있어야 하니 지겹지만, 없는 것보단 낫죠.',m:'예산 절약에 공간 효율까지! 현실적인 선택이에요.',s:'있는 시설 잘 쓰는 것, 실용적이에요.',eco:'새 건물 안 지어도 되니 가장 친환경적인 선택이에요!',merch:'청소년들이 학교에만 있으면 우리 상권은 완전히 죽어요!',parent:'학교 시설 활용, 예산도 절약되고 좋아요.',welfare:'있는 시설 잘 쓰는 것도 좋은 방법이에요.'}},
+    {l:'D',t:'동네 소규모 거점 공간 + 온라인 플랫폼',d:'대규모 시설 대신 동네마다 소규모 거점 공간을 만들고 온라인 활동도 지원합니다.',cost:-15,costLabel:'거점 조성 + 플랫폼 개발비',
+     fx:{y:+25,m:+10,s:-15,eco:+15,merch:+15,parent:+20,welfare:-15},
+     rx:{y:'집 근처에 공간도 있고 온라인도 지원되고, 편리해요!',m:'접근성이 좋고 예산도 효율적이에요.',s:'소규모 공간은 어르신 시설로는 너무 부족해요.',eco:'소규모 분산 운영은 에너지 절약에 효과적이에요!',merch:'동네에 사람들이 자주 드나들면 우리 가게에도 좋죠.',parent:'동네 가까이 있어서 아이들이 쉽게 갈 수 있어요.',welfare:'소규모 공간은 어르신들이 이용하기엔 시설이 부족해요.'}}
+  ]},
+  {emoji:'🌳',scene:'공원 개발 vs 자연 보존',
+   sit:'오래된 도시 공원이 노후화되었습니다. 개발업체에서 공원 부지에 상업 시설을 건설하겠다고 제안했습니다. 환경단체와 주민들이 첨예하게 대립하고 있습니다.',
+   learn:'도시 공원은 돈이 되지 않지만 시민의 삶을 풍요롭게 합니다. 개발 이익은 당장 예산에 도움이 되지만 한번 없어진 녹지는 되돌리기 어렵습니다. 무엇을 우선해야 할까요?',
+   ch:[
+    {l:'A',t:'상업 시설 개발 허가 (세수 증대)',d:'공원 부지에 상업 시설을 허가하여 지방세 수입을 늘리고 일자리를 창출합니다.',cost:+15,costLabel:'개발 허가 세수 수입',
+     fx:{y:-25,m:-40,s:-30,eco:-50,merch:+45,parent:-40,welfare:-30},
+     rx:{y:'녹지가 점점 사라지잖아요! 너무 실망스럽고 화가 나요.',m:'아이들이 뛰어놀 공원이 사라지는 건 절대 안 돼요!!',s:'평생 산책하던 공원이 없어지다니... 마음이 너무 아파요.',eco:'도시의 허파를 파괴하는 결정에 강력 항의합니다!!',merch:'상업 시설이 생기면 우리에게 새로운 기회가 열려요!',parent:'아이들 뛰어놀 공원이 없어지는 건 절대 안 돼요!',welfare:'산책하던 공원이 사라지면 건강이 더 걱정돼요.'}},
+    {l:'B',t:'생태 공원으로 복원 (자연 보호)',d:'노후화된 공원을 생태 공원으로 복원하여 자연환경을 보호합니다.',cost:-25,costLabel:'생태 복원·조성비',
+     fx:{y:+20,m:+30,s:+20,eco:+50,merch:-35,parent:+25,welfare:+15},
+     rx:{y:'도심 속 자연 공간, 진짜 좋아요!',m:'아이들이 자연 생태계를 배울 수 있어요!',s:'녹음이 우거진 산책로, 얼마나 좋을까요.',eco:'도시 생태 복원이야말로 최선이에요! 완전 지지!!',merch:'사람들이 공원에만 있고 가게에 안 오면 어떡해요?!',parent:'자연 생태계를 아이들이 직접 체험할 수 있어요!',welfare:'녹음이 우거진 산책로, 건강에 정말 좋겠어요.'}},
+    {l:'C',t:'체육 공원 + 어린이 놀이터 조성',d:'운동 시설과 놀이터를 갖춘 복합 체육 공원을 만들어 주민 건강을 증진합니다.',cost:-20,costLabel:'공원·놀이터 조성비',
+     fx:{y:+30,m:+45,s:+10,eco:-20,merch:-10,parent:+45,welfare:+15},
+     rx:{y:'운동도 하고 놀 수도 있는 공간, 완전 좋아요!',m:'가족이 함께 즐길 수 있는 최고의 선택이에요!',s:'가벼운 체조 정도는 할 수 있겠네요.',eco:'콘크리트로 뒤덮인 인공 공원은 생태계에 좋지 않아요.',merch:'공원 이용객들이 우리 가게에 올 것 같진 않아요.',parent:'아이들 놀이터와 가족 운동 공간! 최고예요!',welfare:'가벼운 운동 시설도 있으니 어르신들도 좋아요.'}},
+    {l:'D',t:'어르신 쉼터 + 텃밭 공원 조성',d:'어르신들이 쉬고 텃밭을 가꿀 수 있는 커뮤니티 공원을 만듭니다.',cost:-10,costLabel:'쉼터·텃밭 조성비',
+     fx:{y:-20,m:-10,s:+50,eco:+20,merch:+5,parent:-10,welfare:+45},
+     rx:{y:'어르신 위주 공원이라 우리가 즐길 공간이 전혀 없어요!',m:'어르신 배려는 좋지만 아이들 놀이 공간도 필요해요.',s:'텃밭에서 채소 가꾸고 이웃과 교류하다니, 꿈만 같아요!!',eco:'도시 농업은 환경에도 공동체에도 훌륭해요!',merch:'어르신들이 매일 오시면 우리 가게도 이용하시겠죠.',parent:'어르신을 배려하는 건 좋지만 아이들 공간도 필요해요.',welfare:'텃밭 가꾸고 이웃과 교류하는 공간, 꿈만 같아요!!'}}
+  ]},
+  {emoji:'🏭',scene:'환경 vs 일자리',
+   sit:'대기업이 우리 지역에 공장을 짓겠다고 합니다. 일자리 500개가 생기지만, 환경단체에서는 대기 오염이 우려된다고 경고합니다. 어떻게 결정하겠습니까?',
+   learn:'지금의 일자리와 미래의 환경 중 무엇을 선택하겠습니까? 이 결정은 지금 세대의 생계와 다음 세대의 삶 모두에 영향을 줍니다. 어떤 선택도 모두를 만족시킬 수 없습니다.',
+   ch:[
+    {l:'A',t:'공장 적극 유치 (경제 우선)',d:'일자리 500개 창출을 위해 공장 유치를 적극 추진합니다.',cost:+25,costLabel:'기업 세수 + 고용 세수',
+     fx:{y:-40,m:-20,s:+15,eco:-50,merch:+45,parent:-20,welfare:-30},
+     rx:{y:'우리가 살 환경을 망가뜨리겠다는 거잖아요!! 절대 반대!',m:'아이들 건강을 생각하면 공장 유치는 반대예요.',s:'일자리가 생기면 젊은이들이 안 떠나겠죠.',eco:'환경을 팔아 돈 버는 건 절대 용납할 수 없어요!!',merch:'일자리 늘면 소비가 늘어 우리 매출도 오르죠!',parent:'아이들이 숨 쉴 공기가 걱정돼요.',welfare:'대기 오염은 어르신 건강에 특히 위험해요!'}},
+    {l:'B',t:'강화된 환경 기준 조건부 유치',d:'공장이 엄격한 환경 기준을 충족해야 한다는 조건으로 유치를 허가합니다.',cost:+10,costLabel:'조건부 세수 (환경설비 차감)',
+     fx:{y:-10,m:+15,s:+15,eco:-25,merch:+25,parent:+10,welfare:+5},
+     rx:{y:'기준이 있어도 공장은 공장이에요. 여전히 반대해요.',m:'균형 잡힌 합리적 결정이라고 생각해요.',s:'조건을 달면 서로 이득이 되겠죠.',eco:'기준이 있어도 오염은 발생해요. 여전히 우려됩니다.',merch:'일자리 생기고 규제도 있고, 좋은 방향이에요.',parent:'기준이 있으면 아이들 건강이 좀 덜 걱정돼요.',welfare:'기준이 있어도 오염은 우려되지만 균형 잡힌 방향이에요.'}},
+    {l:'C',t:'친환경 기업만 선별 유치',d:'태양광, 전기차 등 친환경 기업만 선별하여 유치합니다.',cost:+5,costLabel:'친환경 기업 세수 (인센티브 차감)',
+     fx:{y:+40,m:+20,s:+5,eco:+50,merch:-20,parent:+25,welfare:+10},
+     rx:{y:'미래 산업 유치! 우리 세대에 딱 맞아요! 강력 지지!',m:'좋은 일자리가 생기면서 환경도 지킬 수 있어요!',s:'친환경이 시대의 흐름인 것 같네요.',eco:'지속 가능한 발전이 진짜 발전이에요! 완전 지지!!',merch:'일반 공장보다 수요가 적어 우리 매출엔 큰 도움이 안 돼요.',parent:'우리 아이들이 살 깨끗한 환경을 위한 선택이에요!',welfare:'친환경 발전이 어르신들 건강에도 좋아요.'}},
+    {l:'D',t:'관광·농업·문화 산업으로 대체 발전',d:'공장 대신 관광, 농업, 문화 산업으로 지역 경제를 발전시킵니다.',cost:-20,costLabel:'관광·문화 인프라 투자비',
+     fx:{y:+20,m:+10,s:+10,eco:+40,merch:-30,parent:+15,welfare:+10},
+     rx:{y:'공장 없이도 지역이 발전할 수 있다는 걸 보여줘요!',m:'일자리 다양성은 좋지만 실효성이 좀 걱정돼요.',s:'전통과 자연을 살리는 방향, 좋아요.',eco:'자연 지키며 발전하는 훌륭한 선택이에요!!',merch:'관광객들이 우리 가게에 올지 솔직히 의문이에요...',parent:'다양한 일자리 속에 아이들도 꿈을 키울 수 있겠어요.',welfare:'전통과 자연을 살리는 방향, 어르신들이 좋아해요.'}}
+  ]},
+  {emoji:'🎤',scene:'선거 마지막 날! 최후 공약',
+   sit:'드디어 선거 전날 밤입니다! 마지막으로 핵심 공약 하나를 발표할 기회입니다. 어떤 공약으로 유권자들의 마음을 사로잡겠습니까?',
+   learn:'어떤 집단을 겨냥한 공약이든 다른 집단의 반발을 부릅니다. 특히 예산이 부족한 상황에서는 어느 집단에 투자하느냐가 곧 어느 집단을 포기하느냐를 의미하기도 합니다.',
+   ch:[
+    {l:'A',t:'무상 교육 지원 확대 + 방과후 강화',d:'모든 학생이 무상으로 교육을 받고 다양한 방과후 활동을 즐길 수 있도록 합니다.',cost:-25,costLabel:'교육 지원 예산',
+     fx:{y:+30,m:+50,s:+5,eco:0,merch:-25,parent:+50,welfare:+5},
+     rx:{y:'교육비 걱정 없이 꿈을 키울 수 있게 됐어요!',m:'자녀 교육을 위해 이 후보를 찍겠습니다!',s:'교육이 나라의 미래니까 좋은 정책이죠.',eco:'다음 세대 교육 수준이 올라가면 환경 의식도 높아지겠죠.',merch:'교육 예산 늘리려면 우리 지원이 줄어드는 거잖아요!',parent:'교육비 부담이 줄어드는 이 공약을 위해 꼭 뽑겠습니다!',welfare:'교육에 투자하는 것, 나라의 미래를 위한 좋은 일이죠.'}},
+    {l:'B',t:'어르신 의료비 지원 + 복지 서비스 확대',d:'어르신들의 의료비를 지원하고 돌봄 서비스를 대폭 확대합니다.',cost:-30,costLabel:'복지·의료 지원 예산',
+     fx:{y:-25,m:+10,s:+55,eco:0,merch:+10,parent:+5,welfare:+50},
+     rx:{y:'어르신 복지도 중요하지만 우리 세대 지원은 언제 하나요?!',m:'부모님 걱정을 덜어줄 수 있어 마음이 놓여요.',s:'드디어 우리를 진심으로 생각하는 후보!! 꼭 찍겠습니다!!',eco:'복지 확충도 중요하지만 환경 정책도 함께해 주세요.',merch:'어르신들이 건강하시면 우리 가게도 자주 오시겠죠.',parent:'부모님 걱정을 덜어줄 수 있어 다행이에요.',welfare:'드디어 우리를 위한 공약! 꼭 당선되세요!!'}},
+    {l:'C',t:'지역 경제 살리기 + 소상공인 세금 감면',d:'소상공인들의 세금을 줄이고 지역 경제 활성화를 위한 다양한 지원을 합니다.',cost:-20,costLabel:'세금 감면 (세수 감소)',
+     fx:{y:+5,m:+10,s:+15,eco:-25,merch:+55,parent:+5,welfare:+10},
+     rx:{y:'창업 환경이 좋아지면 나중에 도움이 되겠죠.',m:'지역 경제가 살아나면 우리 가계도 좋아지겠죠.',s:'오래된 가게들이 세금 걱정 없이 버티겠네요.',eco:'경제 정책에 환경 고려가 전혀 없어요! 실망입니다.',merch:'우리의 오랜 바람을 이뤄주는 공약이에요! 전폭 지지!!',parent:'지역 경제가 살아나면 가정도 더 여유로워지겠죠.',welfare:'가게를 오래 운영하신 어르신들께 도움이 되겠네요.'}},
+    {l:'D',t:'탄소중립 선언 + 친환경 도시 만들기',d:'2030년까지 탄소중립을 달성하는 친환경 도시 계획을 발표합니다.',cost:-15,costLabel:'친환경 인프라 투자비',
+     fx:{y:+50,m:+10,s:-20,eco:+55,merch:-35,parent:+20,welfare:-10},
+     rx:{y:'우리의 미래를 위해 싸우는 후보! 100% 지지합니다!!',m:'아이들이 맑은 환경에서 살 수 있게 되어 기쁘네요.',s:'갑작스러운 변화는 적응이 너무 힘들어요.',eco:'역사적인 결단입니다! 전폭적으로 지지합니다!!',merch:'친환경 전환 비용이 죄다 우리 부담이 되면 어떡해요?!',parent:'우리 아이들이 살 미래를 위한 용감한 선택이에요!',welfare:'갑작스러운 변화는 어르신들이 따라가기 힘들어요.'}}
+  ]}
+];
+let G={name:'',icon:'🎤',slogan:'',diff:'normal',sc:0,age:{y:50,m:50,s:50},int:{eco:50,merch:50,parent:50,welfare:50},budget:60,history:[],snapshots:[]};
+let selAv=0,selSl=0,selDiff='normal';
+function applyFx(current, rawDelta){
+  const dc=DIFF_CONFIG[G.diff];
+  let d=rawDelta;
+  if(d<0){
+    d=Math.round(d*dc.negMult);
+  } else if(d>0 && current<50){
+    const depthPenalty=Math.max(0.4, 1-(50-current)*0.012);
+    d=Math.max(1, Math.round(d*dc.recoveryRate*depthPenalty));
+  }
+  return clamp(current+d, 0, 100);
+}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function calcVotes(){
+  const a=G.age,i=G.int;
+  function wv(aP,iP){return AGW*(aP/100)+IGW*(iP/100);}
+  let t=0;
+  AGS.forEach(ag=>{
+    const k=ag.key,aP=a[k];
+    t+=PURE[k]*(aP/100);
+    IGS.forEach(ig=>{t+=ig.ov[k]*wv(aP,i[ig.key]);});
+  });
+  return Math.round(t);
+}
+function calcGroupVotes(agKey){
+  const aP=G.age[agKey],k=agKey;
+  function wv(a,iP){return AGW*(a/100)+IGW*(iP/100);}
+  let t=PURE[k]*(aP/100);
+  IGS.forEach(ig=>{t+=ig.ov[k]*wv(aP,G.int[ig.key]);});
+  return Math.round(t);
+}
+function snapshotVotes(snap){
+  const a=snap.age,i=snap.int;
+  function wv(aP,iP){return AGW*(aP/100)+IGW*(iP/100);}
+  let t=0;
+  AGS.forEach(ag=>{
+    const k=ag.key,aP=a[k];
+    t+=PURE[k]*(aP/100);
+    IGS.forEach(ig=>{t+=ig.ov[k]*wv(aP,i[ig.key]||50);});
+  });
+  return Math.round(t);
+}
+function budgetClass(b){
+  const bs=G&&G.budgetStart?G.budgetStart:60;
+  if(b>=bs*0.55)return 'ok';
+  if(b>=bs*0.2)return 'warn';
+  if(b>=0)return 'danger';
+  return 'deficit';
+}
+function budgetLabel(b){if(b>=0)return b>=30?'재정 여유':b>=10?'예산 주의':'예산 부족!';return '⚠️ 재정 적자!';}
+function budgetBarColor(b){if(b>=30)return '#43A047';if(b>=10)return '#FFA726';if(b>=0)return '#EF5350';return '#AB47BC';}
+function barColor(p){if(p>=70)return '#43A047';if(p>=50)return '#FB8C00';if(p>=30)return '#EF5350';return '#B71C1C';}
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function updateHdrBudget(){
+  const b=G.budget,el=document.getElementById('hdr-budget-val');
+  el.textContent=(b>=0?b:'▼'+Math.abs(b))+'억원';
+  el.className='hdr-budget-val '+budgetClass(b);
+}
+function setDiff(d){
+  selDiff=d;
+  ['easy','normal','hard'].forEach(x=>{
+    const btn=document.getElementById('db-'+x);
+    btn.className='diff-btn'+(x===d?' on-'+x:'');
+  });
+}
+function buildStars(id){
+  const c=document.getElementById(id);if(!c)return;
+  for(let i=0;i<60;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*3+1;
+    s.style.cssText='width:'+sz+'px;height:'+sz+'px;left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:'+Math.random()*3+'s;animation-duration:'+(2+Math.random()*2)+'s';
+    c.appendChild(s);
+  }
+}
+function buildSetup(){
+  const ag=document.getElementById('av-grid');
+  AVATARS.forEach((a,i)=>{
+    const d=document.createElement('div');d.className='av'+(i===0?' on':'');
+    d.innerHTML='<span class="av-icon">'+a.icon+'</span><span class="av-name">'+a.name+'</span>';
+    d.onclick=()=>{document.querySelectorAll('.av').forEach(x=>x.classList.remove('on'));d.classList.add('on');selAv=i;};
+    ag.appendChild(d);
+  });
+  const sg=document.getElementById('sl-grid');
+  SLOGANS.forEach((s,i)=>{
+    const b=document.createElement('button');b.className='slogan-btn'+(i===0?' on':'');b.textContent=s;
+    b.onclick=()=>{document.querySelectorAll('.slogan-btn').forEach(x=>x.classList.remove('on'));b.classList.add('on');selSl=i;};
+    sg.appendChild(b);
+  });
+}
+function startGame(){
+  const n=document.getElementById('inp-name').value.trim();
+  if(!n){alert('이름을 입력해 주세요!');return;}
+  const dc=DIFF_CONFIG[selDiff];
+  const initSnap={age:{y:50,m:50,s:50},int:{eco:50,merch:50,parent:50,welfare:50},budget:dc.budget};
+  G={
+    name:n, icon:AVATARS[selAv].icon, slogan:SLOGANS[selSl],
+    diff:selDiff, sc:0,
+    age:{y:50,m:50,s:50}, int:{eco:50,merch:50,parent:50,welfare:50},
+    budget:dc.budget, budgetStart:dc.budget,
+    history:[], snapshots:[initSnap]
+  };
+  document.getElementById('hdr-icon').textContent=G.icon;
+  document.getElementById('hdr-name').textContent=G.name+' 후보';
+  document.getElementById('hdr-slogan').textContent='"'+G.slogan+'"';
+  const hd=document.getElementById('hdr-diff');
+  hd.textContent=dc.label; hd.className='hdr-diff '+dc.cls;
+  buildDots(); renderPanel(); renderSc();
+  updateHdrBudget();
+  updateBackBtn();
+  go('s-game');
+}
+
+function calcEffectiveAgePct(agKey, ageState, intState){
+  const ag=AGS.find(a=>a.key===agKey);
+  const aP=ageState[agKey];
+  function wv(a,iP){return AGW*(a/100)+IGW*(iP/100);}
+  let t=PURE[agKey]*(aP/100);
+  IGS.forEach(ig=>{t+=ig.ov[agKey]*wv(aP,intState[ig.key]||50);});
+  return Math.min(100,Math.round(t/ag.count*100));
+}
+function buildDots(){
+  const pd=document.getElementById('prog-dots');pd.innerHTML='';
+  for(let i=0;i<SC.length;i++){const d=document.createElement('div');d.className='dot'+(i<G.sc?' done':i===G.sc?' cur':'');pd.appendChild(d);}
+}
+function refreshDots(){document.querySelectorAll('.dot').forEach((d,i)=>{d.className='dot'+(i<G.sc?' done':i===G.sc?' cur':'');});}
+let panelIntOpen=false;
+function togglePanelInt(){
+  panelIntOpen=!panelIntOpen;
+  const body=document.getElementById('vp-int-body');
+  const arr=document.getElementById('vp-int-arrow');
+  if(body){body.classList.toggle('open',panelIntOpen);}
+  if(arr){arr.classList.toggle('open',panelIntOpen);}
+}
+function renderPanel(){
+  const tv=calcVotes(),b=G.budget,dc=DIFF_CONFIG[G.diff];
+  const bc=budgetClass(b),bl=budgetLabel(b);
+  const bbarW=Math.max(0,Math.min(100,b/(G.budgetStart||60)*100));
+  let h='<div class="vp-title">📊 유권자 지지도</div>';
+  h+='<div class="vp-sec" style="margin-top:8px">연령대별</div>';
+  AGS.forEach(ag=>{
+    const agVotes=calcGroupVotes(ag.key);
+    const p=Math.min(100,Math.round(agVotes/ag.count*100)); // 실효 지지율
+    const supporters=agVotes;
+    h+='<div class="voter-item">'+
+      '<div class="vi-top"><div class="vi-name"><span class="vi-icon">'+ag.icon+'</span>'+ag.name+'</div>'+
+      '<span class="vi-count" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">'+
+      '<span style="font-size:11px;font-weight:700;color:'+barColor(p)+'">'+supporters+'명 지지</span>'+
+      '<span style="font-size:9px;color:#ccc">/ 총 '+ag.count+'명</span>'+
+      '</span></div>'+
+      '<div class="bar-bg"><div class="bar-fill" style="width:'+p+'%;background:'+barColor(p)+'"></div></div>'+
+      '<div class="vi-pct">지지도 '+p+'%</div>'+
+      '</div>';
+  });
+  const intOpen=panelIntOpen;
+  h+='<div class="toggle-sec" onclick="togglePanelInt()">'+
+    '<span class="toggle-sec-label">관심사별 (교집합)</span>'+
+    '<span class="toggle-arrow'+(intOpen?' open':'')+'" id="vp-int-arrow">▼</span>'+
+    '</div>'+
+    '<div class="toggle-body'+(intOpen?' open':'')+'" id="vp-int-body">';
+  IGS.forEach(ig=>{
+    const p=G.int[ig.key],ov=ig.ov;
+    const supporters=Math.round(ig.count*p/100);
+    h+='<div class="voter-item">'+
+      '<div class="vi-top"><div class="vi-name"><span class="vi-icon">'+ig.icon+'</span>'+ig.name+'</div>'+
+      '<span class="vi-count" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">'+
+      '<span style="font-size:11px;font-weight:700;color:'+barColor(p)+'">'+supporters+'명 지지</span>'+
+      '<span style="font-size:9px;color:#ccc">/ 총 '+ig.count+'명</span>'+
+      '</span></div>'+
+      '<div class="bar-bg"><div class="bar-fill" style="width:'+p+'%;background:'+barColor(p)+'"></div></div>'+
+      '<div class="vi-pct">지지도 '+Math.round(p)+'%</div>'+
+      '<div class="int-dist">20·30대 '+ov.y+'명 / 40·50대 '+ov.m+'명 / 60대이상 '+ov.s+'명</div>'+
+      '</div>';
+  });
+  h+='</div>';
+  h+='<div class="vp-sec">예산 현황</div><div class="budget-panel '+bc+'">'+
+    '<div class="bp-top"><span class="bp-label '+bc+'">💰 '+bl+'</span></div>'+
+    '<div class="bp-amount '+bc+'">'+(b>=0?b:'▼'+Math.abs(b))+'억원</div>'+
+    '<div class="bp-sub '+bc+'">시작 '+(G.budgetStart||60)+'억 / '+(b>=0?'잔여 '+b+'억원':'초과 '+Math.abs(b)+'억원')+'</div>'+
+    '<div class="bp-bar-bg"><div class="bp-bar-fill" style="width:'+bbarW+'%;background:'+budgetBarColor(b)+'"></div></div></div>'+
+    '<div class="formula-box"><div class="formula-ttl">🔗 교집합 득표 계산</div>'+
+    '<div class="formula-row"><b>교집합 유권자</b> = 연령대(60%) + 관심사(40%)</div>'+
+    '<div class="formula-row"><b>일반 유권자</b> = 연령대 지지도만 반영</div></div>'+
+    '<div class="votes-box"><div class="vb-label">예상 득표수</div><div class="vb-num">'+tv+'</div><div class="vb-detail">/ 총 600표</div>'+
+    '<div class="vb-bar-bg"><div class="vb-bar-fill" style="width:'+(tv/600*100).toFixed(1)+'%"></div></div>'+
+    '<div class="vb-win">당선 기준: 301표 이상</div></div>';
+
+  document.getElementById('voter-panel-root').innerHTML=h;
+}
+function renderSc(){
+  const sc=SC[G.sc],b=G.budget,bc=budgetClass(b);
+  const bColor=bc==='ok'?'#2E7D32':bc==='warn'?'#E65100':bc==='danger'?'#C62828':'#6A1B9A';
+  const choicesHtml=sc.ch.map((c,i)=>{
+    const cost=c.cost,cCls=cost>0?'pos':cost<0?'neg':'zero';
+    const cStr=cost>0?'+'+cost+'억원 수입':cost<0?cost+'억원 지출':'변동 없음';
+    return '<button class="choice-btn" id="cb'+i+'" onclick="choose('+i+')">'+
+      '<div class="ch-label">'+c.l+'</div><div class="ch-text">'+c.t+'</div>'+
+      '<div class="ch-detail">'+c.d+'</div>'+
+      '<div class="ch-cost '+cCls+'">💰 '+cStr+' <span style="font-weight:400;font-size:10px">('+c.costLabel+')</span></div></button>';
+  }).join('');
+  document.getElementById('scenario-area').innerHTML=
+    '<div class="scenario-card"><div class="sc-header"><span class="sc-emoji">'+sc.emoji+'</span>'+
+    '<div><div class="sc-round">상황 '+(G.sc+1)+' / '+SC.length+'</div>'+
+    '<div class="sc-title">'+sc.scene+'</div></div></div>'+
+    '<div class="sc-body">'+sc.sit+'</div></div>'+
+    '<div class="budget-summary"><span class="bs-label">💰 현재 예산</span>'+
+    '<span class="bs-val" style="color:'+bColor+'">'+(b>=0?b:'▼'+Math.abs(b))+'억원</span>'+
+    '<span class="bs-hint">각 선택지의 예산 영향을 확인하세요</span></div>'+
+    '<div class="choices-label">🗳️ 어떤 정책을 선택하겠습니까?</div>'+
+    '<div class="choices-grid">'+choicesHtml+'</div>';
+}
+function choose(ci){
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  document.getElementById('cb'+ci).classList.add('selected');
+  setTimeout(()=>showReaction(ci),350);
+}
+function showReaction(ci){
+  const sc=SC[G.sc],ch=sc.ch[ci];
+  const votesBefore=calcVotes();
+  const newAge={}, newInt={};
+  AGS.forEach(ag=>{newAge[ag.key]=applyFx(G.age[ag.key], ch.fx[ag.key]||0);});
+  IGS.forEach(ig=>{newInt[ig.key]=applyFx(G.int[ig.key], ch.fx[ig.key]||0);});
+
+  document.getElementById('rc-choice').textContent='선택: ['+ch.l+'] '+ch.t;
+  const cost=ch.cost,cCls=cost>0?'pos':cost<0?'neg':'zero';
+  const newBudget=G.budget+cost;
+  const bAfterStr=newBudget>=0?newBudget+'억원':'적자 '+Math.abs(newBudget)+'억원';
+  document.getElementById('rc-budget-banner').innerHTML=
+    '<div class="rc-budget '+cCls+'"><div class="rc-budget-left '+cCls+'">💰 '+(cost>=0?'+':'')+cost+'억원 &nbsp;'+(cost>0?'수입':cost<0?'지출':'변동 없음')+'</div>'+
+    '<div class="rc-budget-right">'+G.budget+'억 → <b>'+bAfterStr+'</b></div></div>';
+  let aH='';
+  AGS.forEach(ag=>{
+    const beforePct=calcEffectiveAgePct(ag.key, G.age, G.int);
+    const afterPct=calcEffectiveAgePct(ag.key, newAge, newInt);
+    const actualDelta=afterPct-beforePct;
+    const rawFx=ch.fx[ag.key]||0;
+    const cls=actualDelta>0?'pos':actualDelta<0?'neg':'neu';
+    const ds=actualDelta>0?'+'+actualDelta:actualDelta===0?'±0':''+actualDelta;
+    const isMismatch=rawFx!==0 && actualDelta!==0 && Math.sign(rawFx)!==Math.sign(actualDelta);
+    const isHidden =rawFx===0 && Math.abs(actualDelta)>1; // 직접 효과 없는데 변화
+
+    let noteHtml='';
+    if(isMismatch||isHidden){
+      const hypoPct=calcEffectiveAgePct(ag.key, newAge, G.int); // int 변화 없을 때 가정
+      const intContrib=Math.round(afterPct-hypoPct);
+      const ageContrib=Math.round(hypoPct-beforePct);
+      if(Math.abs(intContrib)>1){
+        const affected=IGS.filter(ig=>ig.ov[ag.key]>0 && Math.abs(newInt[ig.key]-G.int[ig.key])>1);
+        const gnames=affected.map(ig=>ig.icon+''+ig.name).join('·');
+        const contribSign=intContrib>0?'+':'';
+        let noteMsg='';
+        if(isMismatch){
+          const rxDir=rawFx>0?'긍정적':'부정적';
+          const moveDir=actualDelta>0?'상승':'하락';
+          noteMsg='반응은 '+rxDir+'이지만, 이 연령대에 속한 <b>'+gnames+'</b>의 지지율 변화('+contribSign+intContrib+'%p)로 인해 실효 지지율이 오히려 '+moveDir+'했습니다.';
+        } else {
+          const moveDir=actualDelta>0?'상승':'하락';
+          noteMsg='직접 반응은 없지만, 이 연령대에 속한 <b>'+gnames+'</b>의 지지율 변화('+contribSign+intContrib+'%p)로 실효 지지율이 '+moveDir+'했습니다.';
+        }
+        noteHtml='<div style="font-size:11px;line-height:1.55;margin-top:6px;padding:5px 9px;background:rgba(0,0,0,.06);border-radius:7px;color:#444">💡 '+noteMsg+'</div>';
+      }
+    }
+
+    aH+='<div class="ri '+cls+'"><span class="ri-icon">'+ag.icon+'</span>'+
+      '<div class="ri-body"><div class="ri-name">'+ag.name+'</div>'+
+      '<div class="ri-quote">"'+ch.rx[ag.key]+'"</div>'+
+      noteHtml+
+      '</div>'+
+      '<div class="ri-delta '+cls+'">'+ds+'%</div></div>';
+  });
+  document.getElementById('react-age').innerHTML=aH;
+  let iH='';
+  IGS.forEach(ig=>{
+    const actualDelta=newInt[ig.key]-G.int[ig.key];
+    const cls=actualDelta>0?'pos':actualDelta<0?'neg':'neu';
+    const ds=actualDelta>0?'+'+actualDelta:actualDelta===0?'±0':''+actualDelta;
+    const curSupport=Math.round(ig.count*G.int[ig.key]/100);
+    iH+='<div class="ri '+cls+'"><span class="ri-icon">'+ig.icon+'</span>'+
+      '<div class="ri-body"><div class="ri-name">'+ig.name+
+        ' <small style="font-weight:400;color:#aaa">현재 '+curSupport+'명 지지 중 / 총 '+ig.count+'명</small></div>'+
+      '<div class="ri-quote">"'+ch.rx[ig.key]+'"</div></div>'+
+      '<div class="ri-delta '+cls+'">'+ds+'%</div></div>';
+  });
+  document.getElementById('react-int').innerHTML=iH;
+
+  document.getElementById('learn-txt').textContent=sc.learn;
+  AGS.forEach(ag=>{G.age[ag.key]=newAge[ag.key];});
+  IGS.forEach(ig=>{G.int[ig.key]=newInt[ig.key];});
+  G.budget+=cost;
+  const votesAfter=calcVotes();
+  G.history.push({scIdx:G.sc,emoji:sc.emoji,scene:sc.scene,chLabel:ch.l,chText:ch.t,cost:ch.cost,fx:{...ch.fx},votesBefore,votesAfter});
+  G.snapshots.push({age:{...G.age},int:{...G.int},budget:G.budget});
+  const isLast=G.sc===SC.length-1;
+  document.getElementById('btn-next').textContent=isLast?'선거 결과 확인! 🗳️':'다음 상황으로 ▶';
+  document.getElementById('btn-next').style.background='';
+  document.getElementById('overlay').classList.add('active');
+  overlayIntOpen=false;
+  const ovBody=document.getElementById('ov-int-body');
+  const ovArr=document.getElementById('ov-int-arrow');
+  if(ovBody){ovBody.classList.remove('open');}
+  if(ovArr){ovArr.classList.remove('open');}
+}
+function closeReaction(){
+  document.getElementById('overlay').classList.remove('active');
+  updateHdrBudget();renderPanel();G.sc++;
+  updateBackBtn();
+  if(G.sc>=SC.length){showResult();return;}
+  refreshDots();renderSc();
+}
+function renderPolicySummary(){
+  const allGroups=[
+    ...AGS.map(ag=>({key:ag.key,icon:ag.icon})),
+    ...IGS.map(ig=>({key:ig.key,icon:ig.icon}))
+  ];
+  let h='';
+  G.history.forEach((item,idx)=>{
+    const costCls=item.cost>=0?'pos':'neg';
+    const costStr=(item.cost>=0?'+':'')+item.cost+'억원';
+    const delta=item.votesAfter-item.votesBefore;
+    const deltaStr=(delta>=0?'+':'')+delta+'표';
+    const deltaColor=delta>=0?'#1565C0':'#C62828';
+    const fxBadges=allGroups.map(g=>{
+      const d=item.fx[g.key]||0,cls=d>0?'pos':d<0?'neg':'neu',ds=d>0?'+'+d:d===0?'±0':''+d;
+      return '<span class="pi-fx-item '+cls+'">'+g.icon+' '+ds+'%</span>';
+    }).join('');
+    h+='<div class="policy-item">'+
+      '<div class="policy-item-header">'+
+        '<span class="pi-round">상황 '+(idx+1)+'</span>'+
+        '<span class="pi-emoji">'+item.emoji+'</span>'+
+        '<span class="pi-scene">'+item.scene+'</span>'+
+        '<span class="pi-cost '+costCls+'">💰 '+costStr+'</span>'+
+      '</div>'+
+      '<div class="pi-choice-row">'+
+        '<span class="pi-choice-badge">'+item.chLabel+'</span>'+
+        '<span class="pi-choice-text">'+item.chText+'</span>'+
+      '</div>'+
+      '<div class="pi-fx">'+fxBadges+'</div>'+
+      '<div class="pi-votes-row">'+
+        '득표 변화&nbsp;'+item.votesBefore+'표 → <b>'+item.votesAfter+'표</b>'+
+        '&nbsp;<span class="pi-delta" style="color:'+deltaColor+'">'+deltaStr+'</span>'+
+      '</div></div>';
+  });
+  document.getElementById('policy-summary-list').innerHTML=h;
+}
+function drawChart(){
+  const canvas=document.getElementById('result-chart');
+  if(!canvas)return;
+  const DPR=window.devicePixelRatio||1;
+  const CW=canvas.parentElement.clientWidth-32, CH=220;
+  canvas.width=CW*DPR; canvas.height=CH*DPR;
+  canvas.style.width=CW+'px'; canvas.style.height=CH+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+  const PAD={t:28,r:16,b:44,l:52};
+  const IW=CW-PAD.l-PAD.r, IH=CH-PAD.t-PAD.b;
+  const N=G.snapshots.length; // 시작 + 6라운드 = 7
+  const votesData=G.snapshots.map(s=>snapshotVotes(s));
+  function xPos(i){return PAD.l+i/(N-1)*IW;}
+  function yPos(v){return PAD.t+IH*(1-v/600);}
+  const gdefs=[
+    {key:'y',color:'#00897B',label:'20·30대'},
+    {key:'m',color:'#1976D2',label:'40·50대'},
+    {key:'s',color:'#7B1FA2',label:'60대이상'}
+  ];
+  const gVotes=gdefs.map(gd=>
+    G.snapshots.map(snap=>{
+      const k=gd.key,aP=snap.age[k],ov0=IGS[0].ov[k],ov1=IGS[1].ov[k];
+      function wv(a,ip){return AGW*(a/100)+IGW*(ip/100);}
+      return Math.round(PURE[k]*(aP/100)+ov0*wv(aP,snap.int.eco)+ov1*wv(aP,snap.int.merch));
+    })
+  );
+  ctx.fillStyle='#FAFAFA';
+  ctx.roundRect?ctx.roundRect(0,0,CW,CH,8):ctx.fillRect(0,0,CW,CH);
+  ctx.fill();
+  [0,150,300,450,600].forEach(v=>{
+    const y=yPos(v);
+    ctx.strokeStyle=v===301?'transparent':'#e8e8e8';
+    ctx.lineWidth=1;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+IW,y);ctx.stroke();
+    ctx.fillStyle='#aaa';ctx.font='10px sans-serif';ctx.textAlign='right';
+    ctx.fillText(v+'표',PAD.l-6,y+4);
+  });
+  const xlabels=['시작','상황①','상황②','상황③','상황④','상황⑤','상황⑥'];
+  for(let i=0;i<N;i++){
+    const x=xPos(i);
+    if(i>0){
+      ctx.strokeStyle='#efefef';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+IH);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle='#888';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText(xlabels[i],x,PAD.t+IH+18);
+  }
+  ctx.strokeStyle='rgba(229,57,53,0.7)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+  ctx.beginPath();ctx.moveTo(PAD.l,yPos(301));ctx.lineTo(PAD.l+IW,yPos(301));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(229,57,53,0.8)';ctx.font='bold 10px sans-serif';ctx.textAlign='left';
+  ctx.fillText('당선 기준 301표',PAD.l+4,yPos(301)-5);
+  gVotes.forEach((data,gi)=>{
+    ctx.strokeStyle=gdefs[gi].color;ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.globalAlpha=0.45;
+    ctx.beginPath();
+    data.forEach((v,i)=>{i===0?ctx.moveTo(xPos(i),yPos(v)):ctx.lineTo(xPos(i),yPos(v));});
+    ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+  });
+  const grad=ctx.createLinearGradient(0,PAD.t,0,PAD.t+IH);
+  grad.addColorStop(0,'rgba(13,36,97,0.12)');
+  grad.addColorStop(1,'rgba(13,36,97,0)');
+  ctx.beginPath();
+  votesData.forEach((v,i)=>{i===0?ctx.moveTo(xPos(i),yPos(v)):ctx.lineTo(xPos(i),yPos(v));});
+  ctx.lineTo(xPos(N-1),PAD.t+IH);ctx.lineTo(xPos(0),PAD.t+IH);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.strokeStyle='#0D2461';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.beginPath();
+  votesData.forEach((v,i)=>{i===0?ctx.moveTo(xPos(i),yPos(v)):ctx.lineTo(xPos(i),yPos(v));});
+  ctx.stroke();
+  votesData.forEach((v,i)=>{
+    const x=xPos(i),y=yPos(v),won=v>=301;
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);
+    ctx.fillStyle=won?'#1565C0':'#E53935';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    const lx=x, ly=y+(i%2===0?-14:13);
+    const adjY=ly<PAD.t+8?y+13:(ly>PAD.t+IH-4?y-14:ly);
+    ctx.fillStyle=won?'#0D2461':'#C62828';
+    ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(v+'표',lx,adjY);
+  });
+  ctx.save();ctx.translate(14,PAD.t+IH/2);ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#999';ctx.font='10px sans-serif';ctx.textAlign='center';
+  ctx.fillText('득표수',0,0);ctx.restore();
+  document.getElementById('chart-legend').innerHTML=
+    '<div class="cl-item"><div class="cl-dot" style="background:#0D2461"></div><span>총 득표수</span></div>'+
+    gdefs.map(g=>'<div class="cl-item"><div class="cl-dot" style="background:'+g.color+';opacity:.6"></div><span>'+g.label+'</span></div>').join('')+
+    '<div class="cl-item"><div style="width:16px;height:2px;border-top:2px dashed rgba(229,57,53,0.7)"></div><span>당선 기준</span></div>';
+}
+function showDefeat(){
+  const dc=DIFF_CONFIG[G.diff];
+  document.getElementById('res-emoji').textContent='💸';
+  document.getElementById('res-title').textContent=G.name+' 후보 — 재정 파산!';
+  document.getElementById('res-sub').textContent='예산이 바닥났습니다. 아무리 좋은 공약도 돈이 없으면 실행할 수 없습니다.';
+  document.getElementById('vote-bars').innerHTML=
+    '<div class="defeat-banner">'+
+    '<span class="defeat-banner-icon">💸</span>'+
+    '<div class="defeat-banner-title">재정 적자 '+Math.abs(G.budget)+'억원 발생</div>'+
+    '<div class="defeat-banner-sub">시작 '+dc.budget+'억원 → 지출 초과로 선거 운동 중단<br>'+
+    '민주주의에서 대표자는 재정적 책임감도 갖추어야 합니다.</div>'+
+    '</div>';
+  document.getElementById('res-grid').style.display='none';
+  document.getElementById('edu-text').textContent='정치에서 재정 관리는 매우 중요합니다. 지지율을 높이기 위한 공약이 많을수록 예산 부담도 커집니다. 한정된 예산 안에서 어떤 공약을 포기하고 어떤 공약을 선택할지, 그것이 진짜 정치적 판단입니다.';
+  go('s-result');buildStars('stars2');
+  renderPolicySummary();
+}
+
+function showResult(){
+  if(G.budget<0){showDefeat();return;}
+  document.getElementById('res-grid').style.display='';
+  const dc=DIFF_CONFIG[G.diff];
+  const total=calcVotes(),opp=600-total,pct=Math.round(total/600*100);
+  let emoji,title,sub;
+  if(pct>=75){emoji='🏆';title='압도적 승리!';sub='다양한 집단을 골고루 설득한 완벽한 선거 운동이었습니다!';}
+  else if(pct>=60){emoji='🎉';title='확실한 승리!';sub='여러 유권자 집단의 지지를 균형 있게 얻어 당선되었습니다!';}
+  else if(pct>=50){emoji='😊';title='간신히 당선!';sub='아슬아슬하게 이겼어요. 소외된 집단은 없었나요?';}
+  else if(pct>=40){emoji='😔';title='아쉬운 패배...';sub='조금만 더 다양한 유권자의 목소리를 반영했다면 어땠을까요?';}
+  else{emoji='😢';title='선거 패배';sub='특정 집단만 편중된 공약이 전체 지지를 낮췄습니다. 다시 도전해 보세요!';}
+  document.getElementById('res-emoji').textContent=emoji;
+  document.getElementById('res-title').textContent=G.name+' 후보 '+title;
+  document.getElementById('res-sub').textContent=sub;
+  const mW=Math.max(5,Math.min(90,pct));
+  const bc2=pct>=50?'#1565C0':'#E53935';
+  document.getElementById('vote-bars').innerHTML=
+    '<div class="vbar-label-row"><span style="color:'+bc2+'">'+G.name+' 후보 ('+pct+'%)</span><span style="color:#999">상대 후보 ('+(100-pct)+'%)</span></div>'+
+    '<div class="vbar-bg"><div class="vbar-mine" style="width:'+mW+'%;background:'+bc2+'"><span class="vbar-mine-txt">'+total+'표</span></div>'+
+    '<div class="vbar-opp" style="background:#f0f0f0"><span class="vbar-opp-txt">'+opp+'표</span></div></div>';
+  let baH='';
+  AGS.forEach(ag=>{
+    const v=calcGroupVotes(ag.key);
+    baH+='<div class="bk" style="background:'+ag.bg+'"><span class="bk-icon">'+ag.icon+'</span><div class="bk-name">'+ag.name+'</div><div class="bk-votes">'+v+'표</div><div class="bk-pct">'+Math.round(G.age[ag.key])+'%</div></div>';
+  });
+  document.getElementById('breakdown-age').innerHTML=baH;
+  let biH='';
+  IGS.forEach(ig=>{
+    const pct=Math.round(G.int[ig.key]);
+    const supporters=Math.round(ig.count*G.int[ig.key]/100);
+    biH+='<div class="bk" style="background:'+ig.bg+'">'+
+      '<span class="bk-icon">'+ig.icon+'</span>'+
+      '<div class="bk-name">'+ig.name+'</div>'+
+      '<div class="bk-votes" style="font-size:14px;color:'+barColor(G.int[ig.key])+'">'+supporters+'명</div>'+
+      '<div class="bk-pct">지지도 '+pct+'%</div>'+
+      '<div class="bk-pct" style="color:#bbb">/ 총 '+ig.count+'명</div>'+
+      '</div>';
+  });
+  document.getElementById('breakdown-int').style.gridTemplateColumns='repeat(2,1fr)';
+  document.getElementById('breakdown-int').innerHTML=biH;
+  const fb=G.budget;
+  let brc,brIcon,brLabel,brSub;
+  if(fb>=dc.budget*0.4){brc='surplus';brIcon='💰';brLabel='우수한 재정 운용';brSub='예산을 현명하게 써서 여유가 남았습니다!';}
+  else if(fb>=0){brc='balanced';brIcon='💵';brLabel='균형 예산';brSub='예산을 알뜰하게 사용했습니다.';}
+  else{brc='deficit';brIcon='⚠️';brLabel='재정 적자 발생!';brSub='지출이 예산을 '+Math.abs(fb)+'억원 초과했습니다.';}
+  document.getElementById('budget-result').innerHTML=
+    '<span class="br-icon">'+brIcon+'</span><div class="br-label '+brc+'">'+brLabel+'</div>'+
+    '<div class="br-amount '+brc+'">'+(fb>=0?fb:'▼'+Math.abs(fb))+'억원</div>'+
+    '<div class="br-sub">시작 '+dc.budget+'억원 → '+(fb>=0?'잔여 '+fb:'적자 '+Math.abs(fb))+'억원</div>'+
+    '<div class="br-sub" style="margin-top:6px">'+brSub+'</div>';
+  document.getElementById('budget-result').className='budget-result '+brc;
+  document.getElementById('edu-text').textContent='민주주의에서 대표자는 모든 구성원의 이익을 균형 있게 대변해야 합니다. 또한 정책에는 반드시 비용이 따르며, 한정된 예산 안에서 최선의 선택을 해야 합니다. 여러분의 선택은 어떤 집단에 유리하고 어떤 집단에 불리했나요?';
+  go('s-result');buildStars('stars2');
+  renderPolicySummary();
+  if(pct>=50)setTimeout(confetti,400);
+}
+let overlayIntOpen=false;
+function toggleOverlayInt(){
+  overlayIntOpen=!overlayIntOpen;
+  document.getElementById('ov-int-body').classList.toggle('open',overlayIntOpen);
+  document.getElementById('ov-int-arrow').classList.toggle('open',overlayIntOpen);
+}
+function updateBackBtn(){
+  const btn=document.getElementById('btn-back');
+  if(btn) btn.disabled=(G.sc===0);
+}
+function goBack(){
+  if(G.sc===0) return;
+  G.snapshots.pop();
+  G.history.pop();
+  G.sc--;
+  const prev=G.snapshots[G.sc];
+  G.age={...prev.age};
+  G.int={...prev.int};
+  G.budget=prev.budget;
+  updateHdrBudget();
+  renderPanel();
+  renderSc();
+  refreshDots();
+  updateBackBtn();
+}
+function switchResTab(tab){
+  document.getElementById('rtab-age').classList.toggle('on',tab==='age');
+  document.getElementById('rtab-int').classList.toggle('on',tab==='int');
+  document.getElementById('res-age-panel').style.display=tab==='age'?'':'none';
+  document.getElementById('res-int-panel').style.display=tab==='int'?'':'none';
+}
+let chartDrawn=false;
+function openDetail(tab){
+  document.getElementById('detail-modal').classList.add('active');
+  switchTab(tab);
+}
+function closeDetail(){
+  document.getElementById('detail-modal').classList.remove('active');
+}
+function switchTab(tab){
+  document.getElementById('dtab-chart').classList.toggle('on',tab==='chart');
+  document.getElementById('dtab-policy').classList.toggle('on',tab==='policy');
+  document.getElementById('detail-chart-panel').style.display=tab==='chart'?'':'none';
+  document.getElementById('detail-policy-panel').style.display=tab==='policy'?'':'none';
+  if(tab==='chart'&&!chartDrawn){setTimeout(()=>{drawChart();chartDrawn=true;},60);}
+}
+document.getElementById('detail-modal').addEventListener('click',function(e){if(e.target===this)closeDetail();});
+function confetti(){
+  const cols=['#C62828','#1565C0','#F9A825','#43A047','#7B1FA2','#E65100'];
+  for(let i=0;i<80;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');el.className='confetti';
+      el.style.cssText='top:-20px;left:'+Math.random()*100+'vw;background:'+cols[Math.floor(Math.random()*cols.length)]+';opacity:.85;width:'+(6+Math.random()*8)+'px;height:'+(10+Math.random()*8)+'px;position:fixed;animation-duration:'+(2+Math.random()*3)+'s;animation-delay:'+Math.random()+'s';
+      document.body.appendChild(el);setTimeout(()=>el.remove(),6000);
+    },i*60);
+  }
+}
+function saveResultImage(){
+  const btn=document.getElementById('btn-save');
+  if(!btn||btn.classList.contains('saving')) return;
+  btn.classList.add('saving');
+  btn.textContent='⏳ 저장 중...';
+
+  try{
+    const SC_CARD=560, PAD=32;
+    const total=calcVotes(), opp=600-total, pct=Math.round(total/600*100);
+    const dc=DIFF_CONFIG[G.diff];
+    const fb=G.budget;
+    const won=pct>=50;
+    const cv=document.createElement('canvas');
+    const DPR=2;
+    const CW=SC_CARD+PAD*2, CH=920;
+    cv.width=CW*DPR; cv.height=CH*DPR;
+    cv.style.width=CW+'px'; cv.style.height=CH+'px';
+    const c=cv.getContext('2d');
+    c.scale(DPR,DPR);
+    const bgGrad=c.createLinearGradient(0,0,CW,CH);
+    bgGrad.addColorStop(0,'#0D1B3E');
+    bgGrad.addColorStop(1,'#0D2461');
+    c.fillStyle=bgGrad;
+    c.fillRect(0,0,CW,CH);
+    const CARD_Y=24, CARD_H=CH-48;
+    roundRect(c,PAD,CARD_Y,SC_CARD,CARD_H,18,'#ffffff');
+
+    let y=CARD_Y+PAD;
+    const cx=PAD+SC_CARD/2;
+    const resultEmoji=document.getElementById('res-emoji').textContent;
+    const resultTitle=document.getElementById('res-title').textContent;
+    const resultSub=document.getElementById('res-sub').textContent;
+    c.font='48px serif'; c.textAlign='center'; c.fillStyle='#000';
+    c.fillText(resultEmoji,cx,y+42); y+=60;
+
+    c.font='bold 22px "Noto Sans KR",sans-serif';
+    c.fillStyle='#0D2461';
+    c.fillText(resultTitle,cx,y+22); y+=34;
+
+    c.font='13px "Noto Sans KR",sans-serif';
+    c.fillStyle='#888';
+    wrapText(c,resultSub,cx,y+16,SC_CARD-PAD*2,18);
+    y+=36;
+    const barW=SC_CARD-PAD*2, barX=PAD+PAD, barH=22;
+    const mineW=Math.max(10,Math.min(barW-10,Math.round(barW*pct/100)));
+    const barColor2=won?'#1565C0':'#E53935';
+    roundRect(c,barX,y,mineW,barH,11,barColor2);
+    roundRect(c,barX+mineW,y,barW-mineW,barH,11,'#f0f0f0');
+    c.font='bold 11px "Noto Sans KR",sans-serif';
+    c.fillStyle='#fff'; c.textAlign='left';
+    c.fillText(total+'표 ('+pct+'%)',barX+10,y+15);
+    c.fillStyle='#999'; c.textAlign='right';
+    c.fillText(opp+'표 ('+(100-pct)+'%)',barX+barW-8,y+15);
+    y+=barH+20;
+    function secTitle(label,yy){
+      c.font='bold 11px "Noto Sans KR",sans-serif';
+      c.fillStyle='#888'; c.textAlign='left';
+      c.fillText(label.toUpperCase(),PAD+PAD,yy);
+      c.fillStyle='#e0e0e0';
+      c.fillRect(PAD+PAD,yy+4,SC_CARD-PAD*2,1);
+    }
+    secTitle('연령대별 기여 득표',y); y+=16;
+    const AGW2=Math.floor((SC_CARD-PAD*2-16)/3);
+    AGS.forEach((ag,i)=>{
+      const agV=calcGroupVotes(ag.key);
+      const agPct=Math.round(agV/ag.count*100);
+      const bx=PAD+PAD+i*(AGW2+8), by=y;
+      const agBg=ag.bg||'#f5f5f5';
+      roundRect(c,bx,by,AGW2,64,10,agBg);
+      c.font='18px serif'; c.textAlign='center';
+      c.fillStyle='#000'; c.fillText(ag.icon,bx+AGW2/2,by+22);
+      c.font='bold 11px "Noto Sans KR",sans-serif';
+      c.fillStyle='#333'; c.fillText(ag.name,bx+AGW2/2,by+38);
+      c.font='bold 14px "Noto Sans KR",sans-serif';
+      c.fillStyle='#0D2461'; c.fillText(agV+'표',bx+AGW2/2,by+54);
+      c.font='10px sans-serif'; c.fillStyle='#aaa';
+    });
+    y+=72;
+    secTitle('관심사별 지지도',y); y+=16;
+    const IGW2=Math.floor((SC_CARD-PAD*2-8)/2);
+    IGS.forEach((ig,i)=>{
+      const ip=Math.round(G.int[ig.key]);
+      const isup=Math.round(ig.count*G.int[ig.key]/100);
+      const bx=PAD+PAD+(i%2)*(IGW2+8), by=y+Math.floor(i/2)*58;
+      roundRect(c,bx,by,IGW2,50,10,ig.bg||'#f5f5f5');
+      c.font='16px serif'; c.textAlign='left';
+      c.fillStyle='#000'; c.fillText(ig.icon,bx+10,by+22);
+      c.font='bold 11px "Noto Sans KR",sans-serif';
+      c.fillStyle='#333'; c.fillText(ig.name,bx+34,by+20);
+      const supcol=ip>=70?'#2E7D32':ip>=50?'#E65100':ip>=30?'#E53935':'#B71C1C';
+      c.font='bold 13px "Noto Sans KR",sans-serif';
+      c.fillStyle=supcol; c.fillText(isup+'명 지지 ('+ip+'%)',bx+34,by+38);
+    });
+    y+=Math.ceil(IGS.length/2)*58+6;
+    secTitle('예산 운용 결과',y); y+=16;
+    const budgetBg=fb>=0?'#E8F5E9':'#FFEBEE';
+    const budgetFg=fb>=0?'#2E7D32':'#C62828';
+    roundRect(c,PAD+PAD,y,SC_CARD-PAD*2,52,10,budgetBg);
+    const budgetIcon=fb>=dc.budget*0.4?'💰':fb>=0?'💵':'⚠️';
+    const budgetLabel2=fb>=dc.budget*0.4?'우수한 재정 운용':fb>=0?'균형 예산':'재정 적자 발생!';
+    c.font='20px serif'; c.textAlign='left'; c.fillStyle='#000';
+    c.fillText(budgetIcon,PAD+PAD+14,y+32);
+    c.font='bold 13px "Noto Sans KR",sans-serif';
+    c.fillStyle=budgetFg; c.fillText(budgetLabel2,PAD+PAD+44,y+22);
+    c.font='12px "Noto Sans KR",sans-serif'; c.fillStyle=budgetFg;
+    c.fillText('시작 '+dc.budget+'억원 → '+(fb>=0?'잔여 '+fb:'적자 '+Math.abs(fb))+'억원',PAD+PAD+44,y+40);
+    y+=62;
+    const eduBg=c.createLinearGradient(PAD+PAD,y,PAD+PAD+SC_CARD-PAD*2,y);
+    eduBg.addColorStop(0,'#EEF5FF'); eduBg.addColorStop(1,'#E8F5E9');
+    roundRect(c,PAD+PAD,y,SC_CARD-PAD*2,54,10,eduBg);
+    c.fillStyle='#1565C0'; c.fillRect(PAD+PAD,y,4,54);
+    c.font='bold 11px "Noto Sans KR",sans-serif';
+    c.fillStyle='#0D2461'; c.textAlign='left';
+    c.fillText('🎓 민주주의와 선거 학습 포인트',PAD+PAD+14,y+18);
+    c.font='10.5px "Noto Sans KR",sans-serif'; c.fillStyle='#333';
+    wrapText(c,'한정된 예산 안에서 모든 유권자 집단을 균형 있게 고려하는 것이 민주주의 대표자의 역할입니다.',
+      PAD+PAD+14, y+34, SC_CARD-PAD*2-24, 15, 'left');
+    y+=64;
+    const diffMap={easy:['🌱 쉬움','#E8F5E9','#2E7D32'],normal:['⚖️ 보통','#E3F2FD','#1565C0'],hard:['🔥 어려움','#FFEBEE','#C62828']};
+    const [dlabel,dbg,dfg]=diffMap[G.diff]||diffMap.normal;
+    c.font='bold 11px "Noto Sans KR",sans-serif';
+    c.textAlign='center';
+    const dw=80, dbx=cx-dw/2;
+    roundRect(c,dbx,y,dw,24,12,dbg);
+    c.fillStyle=dfg; c.fillText(dlabel,cx,y+16);
+    y+=32;
+    c.font='bold 12px "Noto Sans KR",sans-serif';
+    c.fillStyle='rgba(0,0,0,0.2)';
+    c.textAlign='right';
+    c.fillText('made by 박선생',PAD+SC_CARD-8,CARD_Y+CARD_H-10);
+    const link=document.createElement('a');
+    link.download='나는후보다_'+(G.name||'후보')+'_결과.png';
+    link.href=cv.toDataURL('image/png');
+    link.click();
+
+  }catch(e){
+    console.error(e);
+    alert('이미지 저장에 실패했습니다.');
+  }finally{
+    btn.classList.remove('saving');
+    btn.textContent='📷 결과 저장';
+  }
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,align){
+  ctx.textAlign=align||'center';
+  const words=text.split(' ');
+  let line='';
+  for(let i=0;i<words.length;i++){
+    const test=line+words[i]+' ';
+    if(ctx.measureText(test).width>maxW&&i>0){
+      ctx.fillText(line.trim(),x,y);
+      line=words[i]+' '; y+=lineH;
+    }else{line=test;}
+  }
+  ctx.fillText(line.trim(),x,y);
+}
+
+function restartGame(){
+  document.querySelectorAll('.confetti').forEach(c=>c.remove());
+  G={name:'',icon:'🎤',slogan:'',diff:'normal',sc:0,age:{y:50,m:50,s:50},int:{eco:50,merch:50,parent:50,welfare:50},budget:60,history:[],snapshots:[]};
+  document.getElementById('inp-name').value='';
+  document.getElementById('detail-modal').classList.remove('active');
+  document.getElementById('res-grid').style.display='';
+  chartDrawn=false;
+  selDiff='normal';
+  setDiff('normal');
+  go('s-setup');
+}
+buildStars('stars');buildSetup();
+</script>
+</body>
+</html>
